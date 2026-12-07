@@ -9,6 +9,8 @@
   const CUSTOM_TESTS_URL = "./data/custom-tests.json";
   const ROADMAP_VOCABULARY_LESSON_ID = "roadmap-vocabulary";
   const STAGE_SECONDS = [15 * 60, 35 * 60, 10 * 60];
+  const PDFJS_VERSION = "3.11.174";
+  let pdfJsPromise = null;
   const EXAM_PARTS = [
     { id: 1, title: "Mô tả tranh", section: "Listening" },
     { id: 2, title: "Hỏi - Đáp", section: "Listening" },
@@ -458,6 +460,187 @@
       && typeof test.parts === "object" && !Array.isArray(test.parts));
   }
 
+  function normalizeImportedExam(test, index, existingTests, importedTests) {
+    if (!test || typeof test !== "object" || Array.isArray(test)) {
+      throw new Error("Mỗi đề trong file JSON phải là một đối tượng dữ liệu.");
+    }
+    const title = typeof test.testName === "string" ? test.testName.trim()
+      : (typeof test.title === "string" ? test.title.trim() : "");
+    if (!title || title.length > 100) throw new Error("Tên đề trong file JSON phải có từ 1 đến 100 ký tự.");
+    if (!test.parts || typeof test.parts !== "object" || Array.isArray(test.parts)) {
+      throw new Error('Đề "' + title + '" thiếu đối tượng parts hợp lệ.');
+    }
+
+    const parts = {};
+    Object.keys(test.parts).forEach(function (partKey) {
+      const match = partKey.match(/^(?:part)?([1-7])$/i);
+      if (!match) throw new Error('Đề "' + title + '" có phần thi không hợp lệ: ' + partKey + ".");
+      const partNumber = match[1];
+      if (Object.prototype.hasOwnProperty.call(parts, partNumber)) {
+        throw new Error('Đề "' + title + '" khai báo Part ' + partNumber + " nhiều hơn một lần.");
+      }
+      const items = test.parts[partKey];
+      if (!Array.isArray(items)) throw new Error('Danh sách câu hỏi Part ' + partNumber + ' của đề "' + title + '" không hợp lệ.');
+      parts[partNumber] = items;
+      items.forEach(function (item, itemIndex) {
+        if (!item || typeof item !== "object" || Array.isArray(item) || !Array.isArray(item.questions) || !item.questions.length) {
+          throw new Error('Nhóm câu ' + (itemIndex + 1) + ' của Part ' + partNumber + ' trong đề "' + title + '" không hợp lệ.');
+        }
+        item.questions.forEach(function (question, questionIndex) {
+          if (!question || typeof question !== "object" || Array.isArray(question)
+              || typeof question.prompt !== "string" || !question.prompt.trim()
+              || !Array.isArray(question.options) || question.options.length !== 4
+              || question.options.some(function (option) { return typeof option !== "string" || !option.trim(); })
+              || getCorrectExamOption(question.answer) < 0) {
+            throw new Error('Câu ' + (questionIndex + 1) + ' trong nhóm ' + (itemIndex + 1)
+              + ', Part ' + partNumber + ' của đề "' + title + '" cần nội dung, đủ 4 lựa chọn và đáp án A–D.');
+          }
+        });
+      });
+    });
+    if (!Object.keys(parts).length || !Object.keys(parts).some(function (partNumber) { return parts[partNumber].length; })) {
+      throw new Error('Đề "' + title + '" chưa có nhóm câu hỏi nào.');
+    }
+
+    const normalized = JSON.parse(JSON.stringify(test));
+    normalized.title = title;
+    normalized.parts = parts;
+    const titleKey = title.toLocaleLowerCase();
+    const matchingTest = existingTests.concat(importedTests).find(function (item) {
+      return item.title.toLocaleLowerCase() === titleKey;
+    });
+    const suppliedId = typeof test.id === "string" && /^[a-zA-Z0-9_-]{1,100}$/.test(test.id)
+      ? test.id : getTestIdFromTitle(title) + (index ? "-" + (index + 1) : "");
+    let id = matchingTest ? matchingTest.id : suppliedId;
+    const baseId = id;
+    let suffix = 2;
+    while (existingTests.concat(importedTests).some(function (item) {
+      return item.id === id && item.title.toLocaleLowerCase() !== titleKey;
+    })) {
+      id = baseId + "-" + suffix;
+      suffix += 1;
+    }
+    normalized.id = id;
+    return normalized;
+  }
+
+  function normalizeImportedExamPayload(payload) {
+    const source = Array.isArray(payload) ? payload : (payload && Array.isArray(payload.tests) ? payload.tests : [payload]);
+    if (!source.length) throw new Error("File JSON không có đề thi nào.");
+    const existingTests = getExamTests();
+    const importedTests = [];
+    source.forEach(function (test, index) {
+      importedTests.push(normalizeImportedExam(test, index, existingTests, importedTests));
+    });
+    const importedTitles = new Set();
+    importedTests.forEach(function (test) {
+      const key = test.title.toLocaleLowerCase();
+      if (importedTitles.has(key)) throw new Error('File JSON có nhiều đề cùng tên "' + test.title + '".');
+      importedTitles.add(key);
+    });
+    return importedTests;
+  }
+
+  function readFileAsText(file) {
+    return new Promise(function (resolve, reject) {
+      const reader = new FileReader();
+      reader.onload = function () {
+        resolve(typeof reader.result === "string" ? reader.result : "");
+      };
+      reader.onerror = function () {
+        reject(new Error("Không đọc được tệp " + file.name + "."));
+      };
+      reader.readAsText(file);
+    });
+  }
+
+  async function importCreatorJsonFile(file) {
+    if (!file) return;
+    try {
+      if (!/\.json$/i.test(file.name)) throw new Error("Hãy chọn tệp có phần mở rộng .json.");
+      const payload = JSON.parse(await readFileAsText(file));
+      const importedTests = normalizeImportedExamPayload(payload);
+      const nextTests = localExamTests.slice();
+      importedTests.forEach(function (test) {
+        const index = nextTests.findIndex(function (existing) {
+          return existing.id === test.id || existing.title.toLocaleLowerCase() === test.title.toLocaleLowerCase();
+        });
+        if (index >= 0) nextTests[index] = test;
+        else nextTests.push(test);
+      });
+      try {
+        window.localStorage.setItem(CUSTOM_TESTS_KEY, JSON.stringify(nextTests));
+      } catch (error) {
+        throw new Error("Không lưu được đề vào localStorage (có thể đã hết dung lượng). Hãy giảm dung lượng file JSON rồi thử lại.");
+      }
+      localExamTests = nextTests;
+      state.activeExamId = importedTests[0].id;
+      setCreatorStatus("Đã nạp " + importedTests.length + " đề từ file JSON vào máy.", "success");
+      switchTab("exam");
+      toast("Đã nạp " + importedTests.length + " đề. Đề mới đã mở trong tab Luyện đề.", "ok");
+    } catch (error) {
+      setCreatorStatus("Không thể nhập file JSON: " + error.message, "error");
+      toast("Không thể nhập file JSON: " + error.message, "warn");
+    }
+  }
+
+  function loadPdfJs() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if (pdfJsPromise) return pdfJsPromise;
+    pdfJsPromise = new Promise(function (resolve, reject) {
+      const script = document.createElement("script");
+      script.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/" + PDFJS_VERSION + "/pdf.min.js";
+      script.async = true;
+      script.onload = function () {
+        if (!window.pdfjsLib) {
+          reject(new Error("Thư viện pdf.js đã tải nhưng không khởi tạo được."));
+          return;
+        }
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/"
+          + PDFJS_VERSION + "/pdf.worker.min.js";
+        resolve(window.pdfjsLib);
+      };
+      script.onerror = function () {
+        reject(new Error("Không tải được pdf.js từ CDN. Kiểm tra kết nối mạng rồi thử lại."));
+      };
+      document.head.appendChild(script);
+    }).catch(function (error) {
+      pdfJsPromise = null;
+      throw error;
+    });
+    return pdfJsPromise;
+  }
+
+  async function extractPdfText(file) {
+    const pdfjs = await loadPdfJs();
+    const documentData = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+    const pages = [];
+    for (let pageNumber = 1; pageNumber <= documentData.numPages; pageNumber += 1) {
+      const page = await documentData.getPage(pageNumber);
+      const content = await page.getTextContent();
+      const pageText = content.items.map(function (item) {
+        return typeof item.str === "string" ? item.str + (item.hasEOL ? "\n" : " ") : "";
+      }).join("").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+      if (pageText) pages.push(pageText);
+    }
+    return { pageCount: documentData.numPages, text: pages.join("\n\n") };
+  }
+
+  async function importCreatorPdfFile(file) {
+    if (!file) return;
+    try {
+      if (!/\.pdf$/i.test(file.name)) throw new Error("Hãy chọn tệp có phần mở rộng .pdf.");
+      setCreatorStatus("Đang đọc văn bản trong PDF…", "");
+      const result = await extractPdfText(file);
+      if (!result.text) throw new Error("Không tìm thấy văn bản có thể chọn. Tệp có thể là bản quét; cần OCR trước khi nhập.");
+      document.getElementById("creator-bulk-text").value = result.text;
+      setCreatorStatus("Đã trích xuất văn bản từ " + result.pageCount + " trang. Hãy rà soát nội dung; đề chưa được lưu.", "success");
+    } catch (error) {
+      setCreatorStatus("Không thể đọc file PDF: " + error.message, "error");
+      toast("Không thể đọc file PDF: " + error.message, "warn");
+    }
+  }
+
   function loadLocalExamTests() {
     try {
       const saved = window.localStorage.getItem(CUSTOM_TESTS_KEY);
@@ -752,10 +935,12 @@
     const audioField = document.getElementById("creator-audio-field");
     const passageField = document.getElementById("creator-passage-field");
     const addQuestion = document.getElementById("creator-add-question");
+    const bulkToPassage = document.getElementById("creator-bulk-to-passage");
     const help = document.getElementById("creator-question-help");
     imageField.hidden = part !== 1 && part !== 7;
     audioField.hidden = part < 1 || part > 4;
     passageField.hidden = part !== 6 && part !== 7;
+    bulkToPassage.disabled = part !== 6 && part !== 7;
     const singleQuestionPart = part === 1 || part === 2 || part === 5;
     addQuestion.hidden = singleQuestionPart || ((part === 3 || part === 4) && creatorQuestionCount >= 3);
     if (part === 3 || part === 4) {
@@ -902,6 +1087,21 @@
     status.textContent = message;
     status.classList.toggle("is-error", type === "error");
     status.classList.toggle("is-success", type === "success");
+  }
+
+  function copyBulkTextToPassage() {
+    const part = creatorPartNumber();
+    const text = document.getElementById("creator-bulk-text").value.trim();
+    if (part !== 6 && part !== 7) {
+      setCreatorStatus("Chọn Part 6 hoặc Part 7 trước khi chép văn bản vào đoạn đọc.", "error");
+      return;
+    }
+    if (!text) {
+      setCreatorStatus("Chưa có văn bản để chép. Hãy nhập nội dung hoặc đọc một file PDF trước.", "error");
+      return;
+    }
+    document.getElementById("creator-passage").value = text;
+    setCreatorStatus("Đã chép văn bản vào đoạn đọc Part " + part + ". Hoàn thiện câu hỏi rồi lưu đề.", "success");
   }
 
   function resetCreatorStimulus() {
@@ -1617,6 +1817,23 @@
       creatorQuestionCount = part === 3 || part === 4 ? 3 : 1;
       renderCreatorQuestions();
     });
+    document.getElementById("creator-import-json-button").addEventListener("click", function () {
+      document.getElementById("creator-import-json-file").click();
+    });
+    document.getElementById("creator-import-json-file").addEventListener("change", async function (event) {
+      const input = event.currentTarget;
+      await importCreatorJsonFile(input.files[0]);
+      input.value = "";
+    });
+    document.getElementById("creator-import-pdf-button").addEventListener("click", function () {
+      document.getElementById("creator-import-pdf-file").click();
+    });
+    document.getElementById("creator-import-pdf-file").addEventListener("change", async function (event) {
+      const input = event.currentTarget;
+      await importCreatorPdfFile(input.files[0]);
+      input.value = "";
+    });
+    document.getElementById("creator-bulk-to-passage").addEventListener("click", copyBulkTextToPassage);
     document.getElementById("creator-image").addEventListener("change", function () { updateCreatorPreview("image"); });
     document.getElementById("creator-audio").addEventListener("change", function () { updateCreatorPreview("audio"); });
     document.addEventListener("change", function (event) {

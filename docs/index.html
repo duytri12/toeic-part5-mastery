@@ -230,6 +230,23 @@
           </label>
         </div>
 
+        <div class="creator-import-actions" role="group" aria-label="Nạp đề từ tệp">
+          <button id="creator-import-json-button" class="quiet-button" type="button">Import file JSON đề thi</button>
+          <input id="creator-import-json-file" type="file" accept=".json" hidden>
+          <button id="creator-import-pdf-button" class="quiet-button" type="button">Đọc đề từ file PDF</button>
+          <input id="creator-import-pdf-file" type="file" accept=".pdf" hidden>
+        </div>
+
+        <div class="creator-bulk-entry">
+          <label class="field-label" for="creator-bulk-text">Văn bản đề thi để rà soát
+            <textarea id="creator-bulk-text" class="text-field creator-bulk-text" rows="8" placeholder="Văn bản có thể chọn trong PDF sẽ được trích xuất tại đây để bạn kiểm tra và chỉnh sửa."></textarea>
+          </label>
+          <div class="creator-bulk-actions">
+            <button id="creator-bulk-to-passage" class="quiet-button" type="button" disabled>Chép vào đoạn đọc Part 6/7</button>
+            <p class="creator-help">PDF chỉ trích xuất được văn bản có thể chọn, không nhận dạng ảnh quét. Việc đọc PDF không tự lưu đề; chọn Part 6 hoặc 7 để dùng văn bản làm đoạn đọc, sau đó hoàn thiện câu hỏi và lưu bằng các nút bên dưới.</p>
+          </div>
+        </div>
+
         <div id="creator-media-fields" class="creator-media-fields">
           <label id="creator-image-field" class="creator-upload-field" for="creator-image">
             <span class="field-label">Hình ảnh (Part 1 hoặc 7)</span>
