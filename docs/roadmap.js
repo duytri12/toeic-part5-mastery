@@ -6,7 +6,11 @@
   }
 
   function studyDay(day, title, ruleSummary, questions) {
-    return { day: day, title: title, ruleSummary: ruleSummary, questions: questions };
+    return { day: day, title: title, ruleSummary: ruleSummary, questions: questions, vocabularies: [] };
+  }
+
+  function vocabulary(word, pos, ipa, meaning, example) {
+    return { word: word, pos: pos, ipa: ipa, meaning: meaning, example: example };
   }
 
   window.STUDY_ROADMAP = [
@@ -593,10 +597,157 @@
       { word: "instructor", ipa: "/ɪnˈstrʌktər/", meaning: "người hướng dẫn", example: "course instructor explained" },
       { word: "receipt", ipa: "/rɪˈsiːt/", meaning: "biên lai", example: "original receipt attached" },
       { word: "application", ipa: "/ˌæplɪˈkeɪʃən/", meaning: "đơn đăng ký", example: "job application arrived" }
+    ],
+    [
+      vocabulary("useful", "(adj)", "/ˈjuːsfəl/", "hữu ích", "useful information for visitors"),
+      vocabulary("careful", "(adj)", "/ˈkerfəl/", "cẩn thận", "careful review of contracts"),
+      vocabulary("helpful", "(adj)", "/ˈhelpfəl/", "hay giúp đỡ; hữu ích", "helpful advice from colleagues"),
+      vocabulary("thoughtful", "(adj)", "/ˈθɔːtfəl/", "chu đáo", "a thoughtful customer response"),
+      vocabulary("successful", "(adj)", "/səkˈsesfəl/", "thành công", "a successful product launch")
+    ],
+    [
+      vocabulary("affordable", "(adj)", "/əˈfɔːrdəbəl/", "có giá phải chăng", "affordable office supply packages"),
+      vocabulary("readable", "(adj)", "/ˈriːdəbəl/", "dễ đọc", "readable safety instructions"),
+      vocabulary("suitable", "(adj)", "/ˈsuːtəbəl/", "phù hợp", "suitable candidates for interviews"),
+      vocabulary("available", "(adj)", "/əˈveɪləbəl/", "có sẵn", "available conference rooms"),
+      vocabulary("reliable", "(adj)", "/rɪˈlaɪəbəl/", "đáng tin cậy", "a reliable delivery service")
+    ],
+    [
+      vocabulary("innovative", "(adj)", "/ˈɪnəveɪtɪv/", "đổi mới", "innovative marketing strategy"),
+      vocabulary("persuasive", "(adj)", "/pərˈsweɪsɪv/", "có sức thuyết phục", "a persuasive sales presentation"),
+      vocabulary("effective", "(adj)", "/ɪˈfektɪv/", "hiệu quả", "effective communication between departments"),
+      vocabulary("attractive", "(adj)", "/əˈtræktɪv/", "hấp dẫn", "an attractive package design"),
+      vocabulary("responsive", "(adj)", "/rɪˈspɑːnsɪv/", "phản hồi nhanh", "responsive customer support staff")
+    ],
+    [
+      vocabulary("financial", "(adj)", "/faɪˈnænʃəl/", "thuộc về tài chính", "financial reports for investors"),
+      vocabulary("regional", "(adj)", "/ˈriːdʒənəl/", "thuộc khu vực", "the regional sales office"),
+      vocabulary("annual", "(adj)", "/ˈænjuəl/", "hằng năm", "the annual company meeting"),
+      vocabulary("additional", "(adj)", "/əˈdɪʃənəl/", "bổ sung", "additional information for applicants"),
+      vocabulary("personal", "(adj)", "/ˈpɜːrsənəl/", "cá nhân", "personal details on applications")
+    ],
+    [
+      vocabulary("satisfied", "(adj)", "/ˈsætɪsfaɪd/", "hài lòng", "satisfied clients recommend us"),
+      vocabulary("confusing", "(adj)", "/kənˈfjuːzɪŋ/", "gây bối rối", "confusing directions in manuals"),
+      vocabulary("interested", "(adj)", "/ˈɪntrəstɪd/", "quan tâm", "interested buyers request demonstrations"),
+      vocabulary("boring", "(adj)", "/ˈbɔːrɪŋ/", "nhàm chán", "a boring training video"),
+      vocabulary("surprised", "(adj)", "/sərˈpraɪzd/", "ngạc nhiên", "surprised visitors at reception")
+    ],
+    [
+      vocabulary("comprehensive", "(adj)", "/ˌkɑːmprɪˈhensɪv/", "toàn diện", "a comprehensive employee handbook"),
+      vocabulary("detailed", "(adj)", "/ˈdiːteɪld/", "chi tiết", "detailed instructions for assembly"),
+      vocabulary("complete", "(adj)", "/kəmˈpliːt/", "đầy đủ; hoàn chỉnh", "complete records of shipments"),
+      vocabulary("spacious", "(adj)", "/ˈspeɪʃəs/", "rộng rãi", "a spacious meeting room"),
+      vocabulary("modern", "(adj)", "/ˈmɑːdərn/", "hiện đại", "modern laboratory equipment")
+    ],
+    [
+      vocabulary("informative", "(adj)", "/ɪnˈfɔːrmətɪv/", "nhiều thông tin", "an informative product brochure"),
+      vocabulary("compatible", "(adj)", "/kəmˈpætəbəl/", "tương thích", "compatible office software"),
+      vocabulary("excited", "(adj)", "/ɪkˈsaɪtɪd/", "hào hứng", "excited staff welcome changes"),
+      vocabulary("dependable", "(adj)", "/dɪˈpendəbəl/", "đáng tin cậy", "dependable suppliers deliver promptly"),
+      vocabulary("productive", "(adj)", "/prəˈdʌktɪv/", "có năng suất", "a productive planning session")
+    ],
+    [
+      vocabulary("neatly", "(adv)", "/ˈniːtli/", "một cách gọn gàng", "files neatly arranged"),
+      vocabulary("quietly", "(adv)", "/ˈkwaɪətli/", "một cách yên lặng", "wait quietly in reception"),
+      vocabulary("confidently", "(adv)", "/ˈkɑːnfədəntli/", "một cách tự tin", "present your findings confidently"),
+      vocabulary("precisely", "(adv)", "/prɪˈsaɪsli/", "một cách chính xác", "measure each component precisely"),
+      vocabulary("directly", "(adv)", "/dəˈrektli/", "một cách trực tiếp", "contact the supplier directly")
+    ],
+    [
+      vocabulary("safely", "(adv)", "/ˈseɪfli/", "một cách an toàn", "store chemicals safely"),
+      vocabulary("clearly", "(adv)", "/ˈklɪrli/", "một cách rõ ràng", "explain process clearly"),
+      vocabulary("thoroughly", "(adv)", "/ˈθɜːroʊli/", "một cách kỹ lưỡng", "inspect every shipment thoroughly"),
+      vocabulary("annually", "(adv)", "/ˈænjuəli/", "hằng năm", "review company policies annually"),
+      vocabulary("accurately", "(adv)", "/ˈækjərətli/", "một cách chính xác", "record all expenses accurately")
+    ],
+    [
+      vocabulary("highly", "(adv)", "/ˈhaɪli/", "rất; ở mức cao", "highly qualified project managers"),
+      vocabulary("currently", "(adv)", "/ˈkɜːrəntli/", "hiện tại", "currently available positions online"),
+      vocabulary("extremely", "(adv)", "/ɪkˈstriːmli/", "cực kỳ", "extremely useful customer feedback"),
+      vocabulary("particularly", "(adv)", "/pərˈtɪkjələrli/", "đặc biệt", "particularly important safety notices"),
+      vocabulary("remarkably", "(adv)", "/rɪˈmɑːrkəbli/", "đáng kể; đáng chú ý", "remarkably efficient production methods")
+    ],
+    [
+      vocabulary("properly", "(adv)", "/ˈprɑːpərli/", "đúng cách", "properly label all packages"),
+      vocabulary("securely", "(adv)", "/sɪˈkjʊrli/", "một cách an toàn", "securely fasten cabinet"),
+      vocabulary("promptly", "(adv)", "/ˈprɑːmptli/", "ngay lập tức; đúng hạn", "promptly answer client inquiries"),
+      vocabulary("independently", "(adv)", "/ˌɪndɪˈpendəntli/", "một cách độc lập", "work independently on tasks"),
+      vocabulary("frequently", "(adv)", "/ˈfriːkwəntli/", "thường xuyên", "frequently update client database")
+    ],
+    [
+      vocabulary("significantly", "(adv)", "/sɪɡˈnɪfɪkəntli/", "đáng kể", "sales increased significantly"),
+      vocabulary("considerably", "(adv)", "/kənˈsɪdərəbli/", "đáng kể", "delivery times improved considerably"),
+      vocabulary("slightly", "(adv)", "/ˈslaɪtli/", "hơi; một chút", "revised fee slightly higher"),
+      vocabulary("increasingly", "(adv)", "/ɪnˈkriːsɪŋli/", "ngày càng", "increasingly popular online services"),
+      vocabulary("substantially", "(adv)", "/səbˈstænʃəli/", "đáng kể", "costs decreased substantially")
+    ],
+    [
+      vocabulary("personally", "(adv)", "/ˈpɜːrsənəli/", "đích thân; cá nhân", "personally review each application"),
+      vocabulary("immediately", "(adv)", "/ɪˈmiːdiətli/", "ngay lập tức", "notify the supervisor immediately"),
+      vocabulary("efficiently", "(adv)", "/ɪˈfɪʃəntli/", "một cách hiệu quả", "process customer orders efficiently"),
+      vocabulary("rarely", "(adv)", "/ˈrerli/", "hiếm khi", "warehouse rarely closes"),
+      vocabulary("correctly", "(adv)", "/kəˈrektli/", "một cách chính xác", "complete each section correctly")
+    ],
+    [
+      vocabulary("closely", "(adv)", "/ˈkloʊsli/", "một cách sát sao", "monitor inventory levels closely"),
+      vocabulary("quickly", "(adv)", "/ˈkwɪkli/", "một cách nhanh chóng", "process urgent orders quickly"),
+      vocabulary("carefully", "(adv)", "/ˈkerfəli/", "một cách cẩn thận", "carefully check every invoice"),
+      vocabulary("earlier", "(adv)", "/ˈɜːrliər/", "sớm hơn", "arrive earlier than colleagues"),
+      vocabulary("noticeably", "(adv)", "/ˈnoʊtɪsəbli/", "một cách dễ nhận thấy", "service improved noticeably")
+    ],
+    [
+      vocabulary("qualified", "(adj)", "/ˈkwɑːləfaɪd/", "đủ năng lực", "qualified technicians inspect equipment"),
+      vocabulary("impressive", "(adj)", "/ɪmˈpresɪv/", "ấn tượng", "impressive quarterly report"),
+      vocabulary("clear", "(adj)", "/klɪr/", "rõ ràng", "clear employee instructions"),
+      vocabulary("popular", "(adj)", "/ˈpɑːpjələr/", "phổ biến", "popular among clients"),
+      vocabulary("convenient", "(adj)", "/kənˈviːniənt/", "thuận tiện", "convenient downtown location")
+    ],
+    [
+      vocabulary("other", "(det)", "/ˈʌðər/", "khác; đi với danh từ số nhiều", "other employees attended orientation"),
+      vocabulary("another", "(det)", "/əˈnʌðər/", "một ... khác; đi với danh từ số ít", "another employee joined"),
+      vocabulary("others", "(pron)", "/ˈʌðərz/", "những người/vật khác", "some waited; others left"),
+      vocabulary("colleague", "(n)", "/ˈkɑːliːɡ/", "đồng nghiệp", "colleague requested assistance"),
+      vocabulary("position", "(n)", "/pəˈzɪʃən/", "vị trí công việc", "apply for another position")
+    ],
+    [
+      vocabulary("interpreter", "(n)", "/ɪnˈtɜːrprətər/", "phiên dịch viên", "interpreter assisted visiting clients"),
+      vocabulary("manufacturer", "(n)", "/ˌmænjəˈfæktʃərər/", "nhà sản xuất", "manufacturer contacted the supplier"),
+      vocabulary("decorator", "(n)", "/ˈdekəreɪtər/", "người trang trí", "office decorator selected furnishings"),
+      vocabulary("expansion", "(n)", "/ɪkˈspænʃən/", "sự mở rộng", "regional expansion plans announced"),
+      vocabulary("representative", "(n)", "/ˌreprɪˈzentətɪv/", "đại diện", "sales representative called today")
+    ],
+    [
+      vocabulary("implementation", "(n)", "/ˌɪmpləmənˈteɪʃən/", "việc triển khai", "implementation of new procedures"),
+      vocabulary("flexible", "(adj)", "/ˈfleksəbəl/", "linh hoạt", "flexible employee schedules available"),
+      vocabulary("achievable", "(adj)", "/əˈtʃiːvəbəl/", "có thể đạt được", "achievable quarterly sales targets"),
+      vocabulary("quarterly", "(adj)", "/ˈkwɔːrtərli/", "hằng quý", "quarterly performance review"),
+      vocabulary("achievement", "(n)", "/əˈtʃiːvmənt/", "thành tựu", "recognize each employee achievement")
+    ],
+    [
+      vocabulary("experienced", "(adj)", "/ɪkˈspɪriənst/", "có kinh nghiệm", "experienced workshop leaders"),
+      vocabulary("trainee", "(n)", "/ˌtreɪˈniː/", "nhân viên tập sự", "trainee receives safety equipment"),
+      vocabulary("candidate", "(n)", "/ˈkændɪdət/", "ứng viên", "interview candidates this afternoon"),
+      vocabulary("vacancy", "(n)", "/ˈveɪkənsi/", "chỗ trống; vị trí tuyển dụng", "advertise current job vacancy"),
+      vocabulary("orientation", "(n)", "/ˌɔːriənˈteɪʃən/", "buổi định hướng", "new hires attend orientation")
+    ],
+    [
+      vocabulary("specified", "(adj)", "/ˈspesɪfaɪd/", "được nêu rõ", "the specified delivery date"),
+      vocabulary("installation", "(n)", "/ˌɪnstəˈleɪʃən/", "việc lắp đặt", "equipment installation scheduled Friday"),
+      vocabulary("organizer", "(n)", "/ˈɔːrɡənaɪzər/", "người tổ chức", "event organizer confirmed attendance"),
+      vocabulary("condition", "(n)", "/kənˈdɪʃən/", "điều kiện", "review contract conditions carefully"),
+      vocabulary("alternative", "(n)", "/ɔːlˈtɜːrnətɪv/", "phương án thay thế", "consider alternative shipping method")
+    ],
+    [
+      vocabulary("efficiency", "(n)", "/ɪˈfɪʃənsi/", "hiệu suất", "improve production efficiency levels"),
+      vocabulary("accessible", "(adj)", "/əkˈsesəbəl/", "có thể tiếp cận", "accessible visitor facilities"),
+      vocabulary("purchaser", "(n)", "/ˈpɜːrtʃəsər/", "người mua", "purchaser confirmed order"),
+      vocabulary("thoroughly", "(adv)", "/ˈθɜːroʊli/", "một cách kỹ lưỡng", "inspect returned items thoroughly"),
+      vocabulary("eligibility", "(n)", "/ˌelɪdʒəˈbɪləti/", "điều kiện đủ tiêu chuẩn", "eligibility for employee benefits")
     ]
   ];
 
-  window.STUDY_ROADMAP.slice(0, 7).forEach(function (day, index) {
+  window.STUDY_ROADMAP.forEach(function (day, index) {
     day.vocabularies = vocabulariesByDay[index];
   });
 }());

@@ -5,14 +5,36 @@
   const ROADMAP = window.STUDY_ROADMAP;
   const META_KEY = "toeic_p5_mastery_profiles_v1";
   const PROFILE_KEY_PREFIX = "toeic_p5_mastery_v1:";
+  const ROADMAP_VOCABULARY_LESSON_ID = "roadmap-vocabulary";
   const STAGE_SECONDS = [15 * 60, 35 * 60, 10 * 60];
   const TOPIC_NAMES = Object.fromEntries(DATA.topics);
   const QUESTIONS = DATA.sets.flatMap(function (set) { return set.questions; });
   const QUESTION_NUMBERS = new Map(QUESTIONS.map(function (question, index) { return [question.id, index + 101]; }));
   const QUESTION_BY_ID = new Map(QUESTIONS.map(function (question) { return [question.id, question]; }));
+  function roadmapWordId(word) {
+    const slug = word.toLocaleLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    return "roadmap-vocab-" + slug;
+  }
+  const roadmapVocabularyByWord = new Map();
+  ROADMAP.forEach(function (day) {
+    day.vocabularies.forEach(function (word) {
+      const key = word.word.toLocaleLowerCase();
+      if (!roadmapVocabularyByWord.has(key)) roadmapVocabularyByWord.set(key, word);
+    });
+  });
+  const ROADMAP_VOCABULARY_IDS = new Set(Array.from(roadmapVocabularyByWord.values()).map(function (word) {
+    return roadmapWordId(word.word);
+  }));
+  DATA.lessons.push({
+    id: ROADMAP_VOCABULARY_LESSON_ID,
+    title: "Lộ trình 28 ngày",
+    words: Array.from(roadmapVocabularyByWord.values()).map(function (word) {
+      return [word.word, word.pos, word.ipa, "", word.meaning, word.example, roadmapWordId(word.word)];
+    })
+  });
   const WORDS = DATA.lessons.flatMap(function (lesson) {
     return lesson.words.map(function (word, index) {
-      return { id: lesson.id + "-" + index, lessonId: lesson.id, word: word[0], pos: word[1], ipa: word[2], phonetic: word[3], meaning: word[4], note: word[5] };
+      return { id: word[6] || lesson.id + "-" + index, lessonId: lesson.id, word: word[0], pos: word[1], ipa: word[2], phonetic: word[3], meaning: word[4], note: word[5] };
     });
   });
   const WORD_BY_ID = new Map(WORDS.map(function (word) { return [word.id, word]; }));
@@ -29,6 +51,7 @@
     mistakes: [],
     completedDays: [],
     roadmapAnswers: {},
+    savedRoadmapVocabularies: [],
     activeTab: "roadmap",
     activeRoadmapDay: 1,
     roadmapQuestionIndex: 0,
@@ -89,7 +112,7 @@
   }
 
   function defaultProgress() {
-    return { mastered: [], answers: {}, translations: {}, mistakes: [], completedDays: [], roadmapAnswers: {} };
+    return { mastered: [], answers: {}, translations: {}, mistakes: [], completedDays: [], roadmapAnswers: {}, savedRoadmapVocabularies: [] };
   }
 
   function normalizeProgress(value) {
@@ -113,6 +136,9 @@
     }
     result.mistakes = Array.isArray(value.mistakes)
       ? Array.from(new Set(value.mistakes.filter(function (id) { return QUESTION_BY_ID.has(id); })))
+      : [];
+    result.savedRoadmapVocabularies = Array.isArray(value.savedRoadmapVocabularies)
+      ? Array.from(new Set(value.savedRoadmapVocabularies.filter(function (id) { return ROADMAP_VOCABULARY_IDS.has(id); })))
       : [];
     result.completedDays = Array.isArray(value.completedDays)
       ? Array.from(new Set(value.completedDays.filter(function (day) { return Number.isInteger(day) && day >= 1 && day <= ROADMAP.length; }))).sort(function (a, b) { return a - b; })
@@ -141,6 +167,7 @@
     state.mistakes = progress.mistakes;
     state.completedDays = progress.completedDays;
     state.roadmapAnswers = progress.roadmapAnswers;
+    state.savedRoadmapVocabularies = progress.savedRoadmapVocabularies;
   }
 
   function getProgress() {
@@ -150,7 +177,8 @@
       translations: Object.assign({}, state.translations),
       mistakes: state.mistakes.slice(),
       completedDays: state.completedDays.slice(),
-      roadmapAnswers: Object.assign({}, state.roadmapAnswers)
+      roadmapAnswers: Object.assign({}, state.roadmapAnswers),
+      savedRoadmapVocabularies: state.savedRoadmapVocabularies.slice()
     };
   }
 
@@ -334,6 +362,23 @@
     renderRoadmapLesson();
   }
 
+  function renderRoadmapVocabulary(day) {
+    return day.vocabularies.map(function (word) {
+      const id = roadmapWordId(word.word);
+      const saved = state.savedRoadmapVocabularies.includes(id);
+      return '<article class="roadmap-vocabulary-card"><div class="roadmap-vocabulary-top"><h4>'
+        + escapeHtml(word.word) + '</h4><span class="word-pos">' + escapeHtml(word.pos) + '</span></div><p class="roadmap-vocabulary-ipa">'
+        + escapeHtml(word.ipa) + '</p><p class="roadmap-vocabulary-meaning">' + escapeHtml(word.meaning)
+        + '</p><p class="roadmap-vocabulary-example"><span>Cụm từ mẫu</span>' + escapeHtml(word.example)
+        + '</p><div class="roadmap-vocabulary-actions"><button class="small-button" type="button" data-action="speak" data-text="'
+        + escapeHtml(word.word) + '" data-rate="1" aria-label="Nghe phát âm ' + escapeHtml(word.word) + '">🔊 Nghe</button>'
+        + '<button class="small-button roadmap-vocabulary-save' + (saved ? " is-saved" : "")
+        + '" type="button" data-action="roadmap-vocabulary" data-word="' + escapeHtml(id)
+        + '" aria-pressed="' + saved + '">' + (saved ? "✓ Đã lưu · Bỏ lưu" : "＋ Lưu vào Kho từ vựng chung")
+        + "</button></div></article>";
+    }).join("");
+  }
+
   function renderRoadmapLesson() {
     const day = ROADMAP.find(function (item) { return item.day === state.activeRoadmapDay; }) || ROADMAP[0];
     const completed = state.completedDays.includes(day.day);
@@ -376,13 +421,14 @@
       + escapeHtml(day.title) + '</h2></div><span class="roadmap-session-count">'
       + day.questions.filter(function (_, index) {
         return isRoadmapQuestionAnswered(day.day, index);
-      }).length + "/5 câu đã làm</span></div><section class=\"roadmap-rule\" aria-labelledby=\"roadmap-rule-title\"><h3 id=\"roadmap-rule-title\">Lý thuyết trọng tâm hôm nay</h3><p>"
-      + escapeHtml(day.ruleSummary) + "</p></section><article class=\"roadmap-question-card\"><div class=\"roadmap-question-top\"><span>Câu "
+      }).length + "/5 câu đã làm</span></div><section class=\"roadmap-rule\" aria-labelledby=\"roadmap-rule-title\"><h3 id=\"roadmap-rule-title\">Phần 1 · Lý thuyết trọng tâm</h3><p>"
+      + escapeHtml(day.ruleSummary) + '</p></section><section class="roadmap-vocabulary-section" aria-labelledby="roadmap-vocabulary-title"><div class="roadmap-vocabulary-heading"><h3 id="roadmap-vocabulary-title">Phần 2 · Kho từ vựng hôm nay</h3><p>Nghe phát âm, đọc cụm mẫu và lưu từ cần ôn vào kho chung của hồ sơ này.</p></div><div class="roadmap-vocabulary-grid">'
+      + renderRoadmapVocabulary(day) + '</div></section><section class="roadmap-practice-section" aria-labelledby="roadmap-practice-title"><h3 id="roadmap-practice-title">Phần 3 · Luyện thi thực hành (5 câu)</h3><article class="roadmap-question-card"><div class="roadmap-question-top"><span>Câu '
       + (questionIndex + 1) + " / " + day.questions.length + '</span><span>Chọn đáp án phù hợp nhất</span></div><p class="question-prompt">'
       + escapeHtml(question.prompt) + '</p><div class="options-list">' + options + "</div>" + feedback
       + '</article><div class="roadmap-question-navigation"><button class="quiet-button" type="button" data-action="roadmap-previous" data-day="'
       + day.day + '"' + (previousDisabled ? " disabled" : "") + '>← Câu trước</button><button class="primary-button" type="button" data-action="roadmap-next" data-day="'
-      + day.day + '"' + (nextDisabled ? " disabled" : "") + '>Câu tiếp theo →</button></div><div class="roadmap-completion">'
+      + day.day + '"' + (nextDisabled ? " disabled" : "") + '>Câu tiếp theo →</button></div></section><div class="roadmap-completion">'
       + completionHint + '<div class="roadmap-completion-actions">' + completionButton + restartButton + "</div></div>";
   }
 
@@ -412,28 +458,46 @@
     }).join("");
   }
 
+  function getVisibleLessons() {
+    return DATA.lessons.filter(function (lesson) {
+      return lesson.id !== ROADMAP_VOCABULARY_LESSON_ID || state.savedRoadmapVocabularies.length > 0;
+    });
+  }
+
+  function getLessonWords(lesson) {
+    const words = WORDS.filter(function (word) { return word.lessonId === lesson.id; });
+    if (lesson.id !== ROADMAP_VOCABULARY_LESSON_ID) return words;
+    return words.filter(function (word) { return state.savedRoadmapVocabularies.includes(word.id); });
+  }
+
   function renderLessonList() {
     const list = document.getElementById("lesson-list");
-    list.innerHTML = DATA.lessons.map(function (lesson) {
-      const learned = lesson.words.filter(function (word, index) {
-        return state.mastered.includes(lesson.id + "-" + index);
-      }).length;
+    const lessons = getVisibleLessons();
+    if (!lessons.some(function (lesson) { return lesson.id === state.activeLesson; })) {
+      state.activeLesson = lessons[0].id;
+    }
+    list.innerHTML = lessons.map(function (lesson) {
+      const words = getLessonWords(lesson);
+      const learned = words.filter(function (word) { return state.mastered.includes(word.id); }).length;
       return '<button class="lesson-button' + (lesson.id === state.activeLesson ? " is-selected" : "")
         + '" type="button" data-action="lesson" data-lesson="' + escapeHtml(lesson.id) + '" aria-pressed="'
-        + (lesson.id === state.activeLesson) + '">' + escapeHtml(lesson.title) + "<small>" + learned + "/" + lesson.words.length + "</small></button>";
+        + (lesson.id === state.activeLesson) + '">' + escapeHtml(lesson.title) + "<small>" + learned + "/" + words.length + "</small></button>";
     }).join("");
   }
 
   function renderVocab() {
-    const lesson = DATA.lessons.find(function (item) { return item.id === state.activeLesson; }) || DATA.lessons[0];
+    const lessons = getVisibleLessons();
+    const lesson = lessons.find(function (item) { return item.id === state.activeLesson; }) || lessons[0];
+    state.activeLesson = lesson.id;
     const query = state.vocabQuery.trim().toLocaleLowerCase();
-    const words = WORDS.filter(function (word) {
-      return word.lessonId === lesson.id && (!query || [word.word, word.meaning, word.note, word.ipa].join(" ").toLocaleLowerCase().includes(query));
+    const lessonWords = getLessonWords(lesson);
+    const words = lessonWords.filter(function (word) {
+      return !query || [word.word, word.meaning, word.note, word.ipa].join(" ").toLocaleLowerCase().includes(query);
     });
     document.getElementById("lesson-title").textContent = lesson.title;
-    document.getElementById("lesson-progress").textContent = lesson.words.filter(function (word, index) {
-      return state.mastered.includes(lesson.id + "-" + index);
-    }).length + " / " + lesson.words.length + " từ đã thuộc";
+    document.getElementById("lesson-progress").textContent = lessonWords.filter(function (word) {
+      return state.mastered.includes(word.id);
+    }).length + " / " + lessonWords.length + " từ đã thuộc";
     const list = document.getElementById("vocab-list");
     if (!words.length) {
       list.innerHTML = '<div class="empty-state">Không có từ phù hợp trong chủ đề này.</div>';
@@ -443,8 +507,10 @@
       const mastered = state.mastered.includes(word.id);
       return '<article class="vocab-card' + (mastered ? " is-mastered" : "") + '"><div><div class="word-topline"><div><span class="word-name">'
         + escapeHtml(word.word) + '</span><span class="word-pos">' + escapeHtml(word.pos) + "</span></div></div><p class=\"word-meaning\">"
-        + escapeHtml(word.meaning) + '</p><div class="word-ipa">' + escapeHtml(word.ipa) + '</div><div class="word-phonetic">Đọc bồi: '
-        + escapeHtml(word.phonetic) + '</div><div class="word-note">' + escapeHtml(word.note) + '</div></div><div class="word-actions">'
+        + escapeHtml(word.meaning) + '</p><div class="word-ipa">' + escapeHtml(word.ipa) + '</div>'
+        + (word.phonetic ? '<div class="word-phonetic">Đọc bồi: ' + escapeHtml(word.phonetic) + '</div>' : "")
+        + '<div class="word-note">' + (word.lessonId === ROADMAP_VOCABULARY_LESSON_ID ? "Cụm từ mẫu: " : "")
+        + escapeHtml(word.note) + '</div></div><div class="word-actions">'
         + '<button class="small-button" type="button" data-action="speak" data-text="' + escapeHtml(word.word) + '" data-rate="1">🔊 Chuẩn 1.0x</button>'
         + '<button class="small-button" type="button" data-action="speak" data-text="' + escapeHtml(word.word) + '" data-rate="0.65">🐢 Chậm 0.65x</button>'
         + '<button class="small-button master-button' + (mastered ? " is-mastered" : "") + '" type="button" data-action="master" data-word="' + escapeHtml(word.id)
@@ -604,6 +670,23 @@
     state.roadmapAnswers[roadmapAnswerKey(dayNumber, questionIndex)] = option;
     saveProgress();
     renderRoadmapSafely();
+  }
+
+  function toggleRoadmapVocabulary(id) {
+    if (!ROADMAP_VOCABULARY_IDS.has(id)) return;
+    const saved = state.savedRoadmapVocabularies.includes(id);
+    state.savedRoadmapVocabularies = saved
+      ? state.savedRoadmapVocabularies.filter(function (savedId) { return savedId !== id; })
+      : state.savedRoadmapVocabularies.concat(id);
+    if (!saved) state.activeLesson = ROADMAP_VOCABULARY_LESSON_ID;
+    else if (!state.savedRoadmapVocabularies.length && state.activeLesson === ROADMAP_VOCABULARY_LESSON_ID) {
+      state.activeLesson = DATA.lessons[0].id;
+    }
+    saveProgress();
+    renderLessonList();
+    renderVocab();
+    renderRoadmapSafely();
+    toast(saved ? "Đã bỏ từ khỏi Kho từ vựng chung." : "Đã lưu từ vào Kho từ vựng chung của hồ sơ này.", "ok");
   }
 
   function completeRoadmapDay(dayNumber) {
@@ -903,6 +986,7 @@
       }
       if (action === "roadmap-complete") completeRoadmapDay(Number(button.dataset.day));
       if (action === "roadmap-restart") restartRoadmapDay(Number(button.dataset.day));
+      if (action === "roadmap-vocabulary") toggleRoadmapVocabulary(button.dataset.word);
       if (action === "speak") speak(button.dataset.text || "", Number(button.dataset.rate) || 1);
       if (action === "lesson") {
         state.activeLesson = button.dataset.lesson;
