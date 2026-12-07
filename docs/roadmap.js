@@ -543,4 +543,60 @@
           "Chốt bẫy: other + noun số nhiều; không dùng another.")
       ])
   ];
+
+  const vocabulariesByDay = [
+    [
+      { word: "improvement", ipa: "/ɪmˈpruːvmənt/", meaning: "sự cải thiện", example: "service improvement plan" },
+      { word: "construction", ipa: "/kənˈstrʌkʃən/", meaning: "việc xây dựng", example: "construction project begins" },
+      { word: "revision", ipa: "/rɪˈvɪʒən/", meaning: "bản sửa đổi", example: "policy revision date" },
+      { word: "preparation", ipa: "/ˌprepəˈreɪʃən/", meaning: "sự chuẩn bị", example: "preparation of reports" },
+      { word: "agreement", ipa: "/əˈɡriːmənt/", meaning: "thỏa thuận", example: "signing the agreement" }
+    ],
+    [
+      { word: "reliability", ipa: "/rɪˌlaɪəˈbɪləti/", meaning: "độ tin cậy", example: "service reliability matters" },
+      { word: "assistance", ipa: "/əˈsɪstəns/", meaning: "sự hỗ trợ", example: "request technical assistance" },
+      { word: "convenience", ipa: "/kənˈviːniəns/", meaning: "sự tiện lợi", example: "software offers convenience" },
+      { word: "satisfaction", ipa: "/ˌsætɪsˈfækʃən/", meaning: "sự hài lòng", example: "customer satisfaction survey" },
+      { word: "performance", ipa: "/pərˈfɔːrməns/", meaning: "hiệu suất", example: "equipment performance review" }
+    ],
+    [
+      { word: "trainer", ipa: "/ˈtreɪnər/", meaning: "người đào tạo", example: "new employee trainer" },
+      { word: "recruiter", ipa: "/rɪˈkruːtər/", meaning: "nhân viên tuyển dụng", example: "senior recruiter called" },
+      { word: "kindness", ipa: "/ˈkaɪndnəs/", meaning: "lòng tốt", example: "show kindness today" },
+      { word: "electrician", ipa: "/ɪˌlekˈtrɪʃən/", meaning: "thợ điện", example: "building electrician inspected" },
+      { word: "contributor", ipa: "/kənˈtrɪbjətər/", meaning: "người đóng góp", example: "major project contributor" }
+    ],
+    [
+      { word: "proposal", ipa: "/prəˈpoʊzəl/", meaning: "bản đề xuất", example: "regional office proposal" },
+      { word: "invitation", ipa: "/ˌɪnvɪˈteɪʃən/", meaning: "lời mời", example: "conference invitation arrived" },
+      { word: "document", ipa: "/ˈdɑːkjəmənt/", meaning: "tài liệu", example: "review attached document" },
+      { word: "replacement", ipa: "/rɪˈpleɪsmənt/", meaning: "vật thay thế", example: "printer parts replacement" },
+      { word: "authorization", ipa: "/ˌɔːθərəˈzeɪʃən/", meaning: "sự cho phép", example: "written authorization required" }
+    ],
+    [
+      { word: "application", ipa: "/ˌæplɪˈkeɪʃən/", meaning: "đơn đăng ký", example: "submit your application" },
+      { word: "expense", ipa: "/ɪkˈspens/", meaning: "chi phí", example: "travel expense reimbursement" },
+      { word: "vision", ipa: "/ˈvɪʒən/", meaning: "tầm nhìn", example: "product line vision" },
+      { word: "operation", ipa: "/ˌɑːpəˈreɪʃən/", meaning: "hoạt động; việc vận hành", example: "business operation expanded" },
+      { word: "policies", ipa: "/ˈpɑːləsiz/", meaning: "các chính sách", example: "updated company policies" }
+    ],
+    [
+      { word: "applicants", ipa: "/ˈæplɪkənts/", meaning: "các ứng viên", example: "qualified applicants apply" },
+      { word: "opening", ipa: "/ˈoʊpənɪŋ/", meaning: "buổi khai trương", example: "branch opening begins" },
+      { word: "employees", ipa: "/ɪmˈplɔɪiːz/", meaning: "các nhân viên", example: "experienced employees invited" },
+      { word: "productivity", ipa: "/ˌproʊdʌkˈtɪvəti/", meaning: "năng suất", example: "workplace productivity improves" },
+      { word: "accountants", ipa: "/əˈkaʊntənts/", meaning: "các kế toán viên", example: "company accountants review" }
+    ],
+    [
+      { word: "training", ipa: "/ˈtreɪnɪŋ/", meaning: "việc đào tạo", example: "staff training begins" },
+      { word: "visibility", ipa: "/ˌvɪzəˈbɪləti/", meaning: "mức độ dễ nhìn thấy", example: "brand visibility increased" },
+      { word: "instructor", ipa: "/ɪnˈstrʌktər/", meaning: "người hướng dẫn", example: "course instructor explained" },
+      { word: "receipt", ipa: "/rɪˈsiːt/", meaning: "biên lai", example: "original receipt attached" },
+      { word: "application", ipa: "/ˌæplɪˈkeɪʃən/", meaning: "đơn đăng ký", example: "job application arrived" }
+    ]
+  ];
+
+  window.STUDY_ROADMAP.slice(0, 7).forEach(function (day, index) {
+    day.vocabularies = vocabulariesByDay[index];
+  });
 }());
