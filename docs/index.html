@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#153a62">
+  <meta name="description" content="Luyện TOEIC Part 5 với sổ tay ngữ pháp, từ vựng IPA, câu hỏi thực hành và hồ sơ học tập riêng.">
+  <title>TOEIC Part 5 Mastery — Study4</title>
+  <script src="https://cdn.tailwindcss.com" async></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!--
+  THESIS: A compact study console makes a 60-minute daily routine feel doable, not like another test portal.
+  OWN-WORLD: Ink-blue study tools, paper-white reading surfaces, signal-coral focus and green mastery states.
+  STORY: Choose a learner, complete a timed stage, then see the grammar cue, answer and translation together.
+  FIRST VIEWPORT: One slim control rail, one persistent four-tab strip and the Study4 three-step method.
+  FORM: An operational study desk; the requested task sequence, familiar tabs and question cards lead.
+  -->
+  <header class="app-header">
+    <a class="brand" href="#top" aria-label="TOEIC Part 5 Mastery, đầu trang">
+      <span class="brand-mark">P5</span>
+      <span class="brand-name">TOEIC Part 5 <b>Mastery</b></span>
+    </a>
+    <div class="header-tools" aria-label="Điều khiển học tập">
+      <label class="profile-control" for="profile-select">
+        <span aria-hidden="true">👤</span>
+        <select id="profile-select" aria-label="Hồ sơ học viên"></select>
+      </label>
+      <button class="icon-button add-profile" id="add-profile" type="button" aria-label="Thêm hồ sơ" title="Thêm hồ sơ">＋</button>
+      <span class="header-divider" aria-hidden="true"></span>
+      <label class="stage-control" for="stage-select">
+        <span class="stage-prefix">Chặng</span>
+        <select id="stage-select" aria-label="Chọn chặng học">
+          <option value="0">Từ vựng · 15p</option>
+          <option value="1">Luyện đề · 35p</option>
+          <option value="2">Ôn lỗi · 10p</option>
+        </select>
+      </label>
+      <output id="timer-display" class="timer-display" aria-live="off">15:00</output>
+      <button class="timer-button timer-start" id="timer-toggle" type="button" aria-label="Bắt đầu đồng hồ" title="Bắt đầu">▶</button>
+      <button class="timer-button" id="timer-reset" type="button" aria-label="Đặt lại đồng hồ" title="Đặt lại">↺</button>
+    </div>
+  </header>
+
+  <nav class="tabs-bar" aria-label="Nội dung học">
+    <div class="tabs-inner" role="tablist">
+      <button class="tab-button is-active" id="tab-button-roadmap" type="button" role="tab" aria-selected="true" aria-controls="panel-roadmap" data-tab="roadmap">1. Bí kíp &amp; lộ trình</button>
+      <button class="tab-button" id="tab-button-vocab" type="button" role="tab" aria-selected="false" aria-controls="panel-vocab" data-tab="vocab">2. Kho từ vựng <span class="tab-detail">(IPA)</span></button>
+      <button class="tab-button" id="tab-button-practice" type="button" role="tab" aria-selected="false" aria-controls="panel-practice" data-tab="practice">3. Luyện Part 5</button>
+      <button class="tab-button" id="tab-button-analytics" type="button" role="tab" aria-selected="false" aria-controls="panel-analytics" data-tab="analytics">4. Thống kê &amp; lỗi sai <span class="tab-count" id="mistake-count">0</span></button>
+    </div>
+  </nav>
+
+  <main id="top" class="page-shell">
+    <div id="storage-notice" class="storage-warning" role="status" hidden></div>
+    <section class="tab-panel" id="panel-roadmap" role="tabpanel" aria-labelledby="tab-button-roadmap">
+      <div class="welcome-row">
+        <div>
+          <p class="eyebrow">Phương pháp học Study4</p>
+          <h1>Mỗi câu đúng bắt đầu từ một dấu hiệu.</h1>
+          <p class="welcome-copy">Học ngắn gọn, làm có chiến lược, ôn lại đúng điểm còn yếu.</p>
+        </div>
+        <div class="quick-stats" aria-label="Tiến độ hồ sơ hiện tại">
+          <div><strong id="stat-mastered">0</strong><span>Từ đã thuộc</span></div>
+          <div><strong id="stat-answered">0</strong><span>Câu đã làm</span></div>
+          <div><strong id="stat-mistakes">0</strong><span>Câu cần ôn</span></div>
+        </div>
+      </div>
+
+      <section class="roadmap-section" aria-labelledby="roadmap-title">
+        <div class="roadmap-heading">
+          <div>
+            <h2 id="roadmap-title">Lộ trình học theo từng ngày · 28 ngày</h2>
+            <p class="section-intro">Mỗi ngày học một quy tắc nhỏ, làm 5 câu rồi đánh dấu hoàn thành. Bạn có thể chọn bất kỳ ngày nào để ôn lại.</p>
+          </div>
+          <p id="roadmap-progress-copy" class="roadmap-progress-copy" aria-live="polite">Đã hoàn thành: 0/28 ngày · 0%</p>
+        </div>
+        <div id="roadmap-progress-track" class="roadmap-progress-track" role="progressbar" aria-label="Tiến độ lộ trình 28 ngày" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="roadmap-progress-fill" class="roadmap-progress-fill"></div>
+        </div>
+        <div id="roadmap-weeks" class="roadmap-weeks" aria-label="Các ngày trong lộ trình học"></div>
+        <div id="roadmap-lesson" class="roadmap-lesson" aria-live="polite"></div>
+      </section>
+
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Cách làm trong 3 bước</p>
+          <h2>Đừng dịch cả câu ngay từ đầu</h2>
+        </div>
+        <span class="time-note">Mục tiêu: nhận diện nhanh, kiểm tra bằng nghĩa</span>
+      </div>
+      <ol class="method-list">
+        <li>
+          <span class="step-number">01</span>
+          <div><h3>Nhìn 4 đáp án trước · 3 giây</h3><p>Cùng gốc, khác đuôi → câu ngữ pháp. Khác nghĩa → câu từ vựng.</p></div>
+        </li>
+        <li>
+          <span class="step-number">02</span>
+          <div><h3>Soi từ ngay trước và sau chỗ trống</h3><p>Xác định vị trí cần danh từ, động từ, tính từ, trạng từ hay một cụm cố định.</p></div>
+        </li>
+        <li>
+          <span class="step-number">03</span>
+          <div><h3>Chốt đáp án rồi dịch kiểm tra</h3><p>Đọc lại cả câu để xác nhận cấu trúc và ý nghĩa đều hợp lý.</p></div>
+        </li>
+      </ol>
+
+      <div class="section-heading grammar-heading">
+        <div>
+          <p class="eyebrow">Sổ tay tra cứu</p>
+          <h2>Bốn nhóm công thức cần nhớ</h2>
+        </div>
+        <label class="search-control">
+          <span aria-hidden="true">⌕</span>
+          <input id="grammar-search" type="search" placeholder="Tìm công thức, từ khóa…" autocomplete="off">
+        </label>
+      </div>
+      <div class="filter-row" role="group" aria-label="Lọc bảng ngữ pháp">
+        <button type="button" class="filter-chip is-selected" data-grammar-filter="all">Tất cả</button>
+        <button type="button" class="filter-chip" data-grammar-filter="A">A · Từ loại</button>
+        <button type="button" class="filter-chip" data-grammar-filter="B">B · Cấu trúc câu</button>
+        <button type="button" class="filter-chip" data-grammar-filter="C">C · Mệnh đề</button>
+        <button type="button" class="filter-chip" data-grammar-filter="D">D · Cụm từ</button>
+      </div>
+      <div id="grammar-content" class="grammar-content" aria-live="polite"></div>
+    </section>
+
+    <section class="tab-panel" id="panel-vocab" role="tabpanel" aria-labelledby="tab-button-vocab" hidden>
+      <div class="section-heading vocab-title-row">
+        <div>
+          <p class="eyebrow">15 phút đầu · luyện nghe và nhớ cụm từ</p>
+          <h1>Kho từ vựng TOEIC cốt lõi</h1>
+          <p class="section-intro">Chạm loa để nghe giọng en-US. Cách đọc bồi chỉ hỗ trợ ghi nhớ, không thay thế IPA.</p>
+        </div>
+        <label class="search-control">
+          <span aria-hidden="true">⌕</span>
+          <input id="vocab-search" type="search" placeholder="Tìm từ hoặc nghĩa…" autocomplete="off">
+        </label>
+      </div>
+      <div id="lesson-list" class="lesson-list" aria-label="Chủ đề từ vựng"></div>
+      <div class="vocab-results">
+        <div class="results-heading"><h2 id="lesson-title">Contracts</h2><span id="lesson-progress"></span></div>
+        <div id="vocab-list" class="vocab-list" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="panel-practice" role="tabpanel" aria-labelledby="tab-button-practice" hidden>
+      <div class="section-heading practice-heading">
+        <div>
+          <p class="eyebrow">35 phút · luyện tập có phản hồi</p>
+          <h1>Phòng luyện đề Part 5</h1>
+          <p class="section-intro">10 bộ × 4 câu (40 câu luyện tập mô phỏng do ứng dụng biên soạn, không phải đề ETS nguyên bản).</p>
+        </div>
+        <button class="quiet-button" id="reset-set" type="button">↺ Làm lại bộ này</button>
+      </div>
+      <div id="set-list" class="set-list" aria-label="Chọn bộ luyện tập"></div>
+      <div class="practice-summary" id="practice-summary"></div>
+      <div id="question-list" class="question-list" aria-live="polite"></div>
+    </section>
+
+    <section class="tab-panel" id="panel-analytics" role="tabpanel" aria-labelledby="tab-button-analytics" hidden>
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Hồ sơ học tập riêng tư trên thiết bị này</p>
+          <h1>Thống kê &amp; sổ lỗi sai</h1>
+          <p class="section-intro">Tiến độ được lưu riêng theo từng hồ sơ trong trình duyệt.</p>
+        </div>
+        <div class="backup-actions">
+          <button class="quiet-button" id="export-data" type="button">↓ Xuất sao lưu JSON</button>
+          <label class="quiet-button import-button" for="import-file">↑ Nhập sao lưu</label>
+          <input id="import-file" type="file" accept="application/json,.json" hidden>
+        </div>
+      </div>
+      <div class="analytics-layout">
+        <section class="analytics-section">
+          <div class="section-heading compact-heading"><div><p class="eyebrow">Kết quả câu đã trả lời</p><h2>Tỷ lệ đúng theo chuyên đề</h2></div></div>
+          <div id="topic-stats" class="topic-stats"></div>
+        </section>
+        <section class="analytics-section">
+          <div class="section-heading compact-heading"><div><p class="eyebrow">Ôn lại để tiến bộ</p><h2>Câu sai cần làm lại <span id="mistake-total">0</span></h2></div></div>
+          <div id="mistake-list" class="mistake-list"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="profile-dialog" class="profile-dialog">
+    <form method="dialog" id="profile-form">
+      <div class="dialog-heading"><div><p class="eyebrow">Hồ sơ học viên</p><h2>Thêm người học</h2></div><button class="icon-button dialog-close" value="cancel" aria-label="Đóng">×</button></div>
+      <p class="dialog-copy">Mỗi hồ sơ có tiến độ, từ đã thuộc, câu sai và ghi chú dịch riêng.</p>
+      <label class="field-label" for="profile-name">Tên hiển thị</label>
+      <input id="profile-name" class="text-field" maxlength="40" required placeholder="Ví dụ: Minh Anh">
+      <div class="dialog-actions"><button class="quiet-button" value="cancel">Hủy</button><button class="primary-button" id="save-profile" value="default">Tạo hồ sơ</button></div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="data.js"></script>
+  <script src="roadmap.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
