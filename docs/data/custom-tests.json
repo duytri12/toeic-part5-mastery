@@ -1,0 +1,255 @@
+{
+  "version": 1,
+  "tests": [
+    {
+      "id": "sample-test-01",
+      "title": "Bài mẫu TOEIC - Test 01",
+      "parts": {
+        "1": [
+          {
+            "id": "sample-p1-01",
+            "title": "Câu hỏi mô tả tranh",
+            "image": "./assets/images/sample-part-1.svg",
+            "imageAlt": "Một nhân viên nữ đang xếp hồ sơ lên kệ trong văn phòng",
+            "audio": "./assets/audio/sample-part-1.wav",
+            "questions": [
+              {
+                "id": "sample-p1-q1",
+                "prompt": "What is the woman doing?",
+                "options": [
+                  "She is placing folders on a shelf.",
+                  "She is opening a window.",
+                  "She is carrying a suitcase.",
+                  "She is writing on a whiteboard."
+                ],
+                "answer": 0,
+                "explanation": "Trong tranh, người phụ nữ đang xếp các tập hồ sơ lên kệ."
+              }
+            ]
+          }
+        ],
+        "2": [
+          {
+            "id": "sample-p2-01",
+            "title": "Câu hỏi - đáp án ngắn",
+            "audio": "./assets/audio/sample-part-2.wav",
+            "questions": [
+              {
+                "id": "sample-p2-q1",
+                "prompt": "Where can I pick up my visitor badge?",
+                "options": [
+                  "The meeting lasted an hour.",
+                  "At the reception desk.",
+                  "Yes, I visited last week.",
+                  "A blue identification card."
+                ],
+                "answer": 1,
+                "explanation": "Câu hỏi bắt đầu bằng Where nên cần câu trả lời chỉ địa điểm."
+              }
+            ]
+          }
+        ],
+        "3": [
+          {
+            "id": "sample-p3-01",
+            "title": "Cuộc hẹn với khách hàng",
+            "audio": "./assets/audio/sample-part-3.wav",
+            "questions": [
+              {
+                "id": "sample-p3-q1",
+                "prompt": "Where will the meeting take place?",
+                "options": [
+                  "In the large conference room.",
+                  "At the reception desk.",
+                  "In the cafeteria.",
+                  "At the client's office."
+                ],
+                "answer": 0,
+                "explanation": "Người nói xác nhận đã đặt phòng họp lớn cho buổi gặp khách hàng."
+              },
+              {
+                "id": "sample-p3-q2",
+                "prompt": "What needs to be connected?",
+                "options": [
+                  "A printer.",
+                  "A projector.",
+                  "A telephone.",
+                  "A laptop charger."
+                ],
+                "answer": 1,
+                "explanation": "Họ nói máy chiếu cần được kết nối trước cuộc họp."
+              },
+              {
+                "id": "sample-p3-q3",
+                "prompt": "What will the man do?",
+                "options": [
+                  "Send the client a map.",
+                  "Order new office furniture.",
+                  "Ask IT to set up the equipment.",
+                  "Move the meeting to another day."
+                ],
+                "answer": 2,
+                "explanation": "Người nói sẽ nhờ bộ phận IT chuẩn bị máy chiếu trước hai giờ."
+              }
+            ]
+          }
+        ],
+        "4": [
+          {
+            "id": "sample-p4-01",
+            "title": "Thông báo về căn tin",
+            "audio": "./assets/audio/sample-part-4.wav",
+            "questions": [
+              {
+                "id": "sample-p4-q1",
+                "prompt": "Why will the cafeteria close early?",
+                "options": [
+                  "It is being renovated.",
+                  "It will host a private event.",
+                  "Maintenance is scheduled.",
+                  "The staff are attending training."
+                ],
+                "answer": 2,
+                "explanation": "Thông báo cho biết căn tin đóng cửa lúc một giờ để bảo trì."
+              },
+              {
+                "id": "sample-p4-q2",
+                "prompt": "What is available in the lobby?",
+                "options": [
+                  "Boxed lunches.",
+                  "Free parking passes.",
+                  "Coffee machines.",
+                  "Workshop materials."
+                ],
+                "answer": 0,
+                "explanation": "Nhân viên có thể lấy suất ăn đóng hộp ở sảnh."
+              },
+              {
+                "id": "sample-p4-q3",
+                "prompt": "When will normal service resume?",
+                "options": [
+                  "This afternoon.",
+                  "Tomorrow morning.",
+                  "Next Wednesday.",
+                  "At the end of the month."
+                ],
+                "answer": 1,
+                "explanation": "Dịch vụ căn tin bình thường trở lại vào sáng hôm sau."
+              }
+            ]
+          }
+        ],
+        "5": [
+          {
+            "id": "sample-p5-01",
+            "title": "Hoàn thành câu",
+            "questions": [
+              {
+                "id": "sample-p5-q1",
+                "prompt": "Employees are asked to submit the ------- by Friday.",
+                "options": [
+                  "apply",
+                  "application",
+                  "applicant",
+                  "applicable"
+                ],
+                "answer": 1,
+                "explanation": "Sau mạo từ the cần danh từ làm tân ngữ của submit; application là đơn đăng ký."
+              }
+            ]
+          }
+        ],
+        "6": [
+          {
+            "id": "sample-p6-01",
+            "title": "Thông báo đặt văn phòng phẩm",
+            "passage": "TO: All Staff\nSUBJECT: Office Supply Orders\nPlease submit monthly supply requests to the administration office by Tuesday at noon. Orders will be combined every Wednesday. Urgent requests must be approved by a supervisor.",
+            "questions": [
+              {
+                "id": "sample-p6-q1",
+                "prompt": "Who should submit a supply request?",
+                "options": [
+                  "All staff members.",
+                  "Only new employees.",
+                  "The office supervisor.",
+                  "The delivery company."
+                ],
+                "answer": 0,
+                "explanation": "Dòng TO ghi thông báo gửi đến toàn thể nhân viên."
+              },
+              {
+                "id": "sample-p6-q2",
+                "prompt": "When is the regular request deadline?",
+                "options": [
+                  "Monday morning.",
+                  "Tuesday at noon.",
+                  "Wednesday afternoon.",
+                  "Friday at noon."
+                ],
+                "answer": 1,
+                "explanation": "Nhân viên cần gửi yêu cầu trước trưa thứ Ba."
+              },
+              {
+                "id": "sample-p6-q3",
+                "prompt": "What must be approved by a supervisor?",
+                "options": [
+                  "Every Wednesday order.",
+                  "Requests for office keys.",
+                  "Urgent supply requests.",
+                  "The monthly staff schedule."
+                ],
+                "answer": 2,
+                "explanation": "Chỉ yêu cầu khẩn cấp cần được người giám sát phê duyệt."
+              }
+            ]
+          }
+        ],
+        "7": [
+          {
+            "id": "sample-p7-01",
+            "title": "Email về buổi tập huấn thứ Sáu",
+            "passage": "To: Project Team\nFrom: Lena Park\nSubject: Friday Workshop\n\nThe workshop has moved from Room 204 to Conference Room B and will begin at 10:30 A.M. Coffee and printed agendas will be available outside the room. Please bring your revised second-quarter report.",
+            "questions": [
+              {
+                "id": "sample-p7-q1",
+                "prompt": "Where will the workshop be held?",
+                "options": [
+                  "Room 204.",
+                  "Conference Room B.",
+                  "The main lobby.",
+                  "The cafeteria."
+                ],
+                "answer": 1,
+                "explanation": "Email cho biết địa điểm đã đổi sang Conference Room B."
+              },
+              {
+                "id": "sample-p7-q2",
+                "prompt": "What time will the workshop begin?",
+                "options": [
+                  "9:30 A.M.",
+                  "10:00 A.M.",
+                  "10:30 A.M.",
+                  "2:00 P.M."
+                ],
+                "answer": 2,
+                "explanation": "Thời gian bắt đầu được nêu là 10:30 A.M."
+              },
+              {
+                "id": "sample-p7-q3",
+                "prompt": "What are attendees asked to bring?",
+                "options": [
+                  "A visitor badge.",
+                  "A printed agenda.",
+                  "A revised second-quarter report.",
+                  "A laptop charger."
+                ],
+                "answer": 2,
+                "explanation": "Người nhận được yêu cầu mang theo báo cáo quý hai đã chỉnh sửa."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

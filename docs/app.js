@@ -5,8 +5,24 @@
   const ROADMAP = window.STUDY_ROADMAP;
   const META_KEY = "toeic_p5_mastery_profiles_v1";
   const PROFILE_KEY_PREFIX = "toeic_p5_mastery_v1:";
+  const CUSTOM_TESTS_KEY = "toeic_custom_tests_v1";
+  const CUSTOM_TESTS_URL = "./data/custom-tests.json";
   const ROADMAP_VOCABULARY_LESSON_ID = "roadmap-vocabulary";
   const STAGE_SECONDS = [15 * 60, 35 * 60, 10 * 60];
+  const EXAM_PARTS = [
+    { id: 1, title: "Mô tả tranh", section: "Listening" },
+    { id: 2, title: "Hỏi - Đáp", section: "Listening" },
+    { id: 3, title: "Hội thoại", section: "Listening" },
+    { id: 4, title: "Bài nói ngắn", section: "Listening" },
+    { id: 5, title: "Điền vào câu", section: "Reading" },
+    { id: 6, title: "Điền đoạn văn", section: "Reading" },
+    { id: 7, title: "Đọc hiểu", section: "Reading" }
+  ];
+  let bundledExamTests = [];
+  let localExamTests = [];
+  let creatorQuestionCount = 1;
+  const creatorObjectUrls = { image: "", audio: "" };
+  let examTestsLoaded = false;
   const TOPIC_NAMES = Object.fromEntries(DATA.topics);
   const QUESTIONS = DATA.sets.flatMap(function (set) { return set.questions; });
   const QUESTION_NUMBERS = new Map(QUESTIONS.map(function (question, index) { return [question.id, index + 101]; }));
@@ -57,6 +73,10 @@
     roadmapQuestionIndex: 0,
     activeLesson: DATA.lessons[0].id,
     activeSet: DATA.sets[0].id,
+    activeExamId: "",
+    activeExamPart: "all",
+    examAnswers: {},
+    examSubmitted: {},
     grammarFilter: "all",
     grammarQuery: "",
     vocabQuery: "",
@@ -281,6 +301,7 @@
       panel.hidden = panel.id !== "panel-" + tab;
     });
     if (tab === "analytics") renderAnalyticsSafely();
+    if (tab === "exam") renderExam();
   }
 
   function renderProfileSelect() {
@@ -430,6 +451,538 @@
       + day.day + '"' + (previousDisabled ? " disabled" : "") + '>← Câu trước</button><button class="primary-button" type="button" data-action="roadmap-next" data-day="'
       + day.day + '"' + (nextDisabled ? " disabled" : "") + '>Câu tiếp theo →</button></div></section><div class="roadmap-completion">'
       + completionHint + '<div class="roadmap-completion-actions">' + completionButton + restartButton + "</div></div>";
+  }
+
+  function isExamTest(test) {
+    return !!(test && typeof test.id === "string" && typeof test.title === "string" && test.parts
+      && typeof test.parts === "object" && !Array.isArray(test.parts));
+  }
+
+  function loadLocalExamTests() {
+    try {
+      const saved = window.localStorage.getItem(CUSTOM_TESTS_KEY);
+      if (!saved) return [];
+      const parsed = JSON.parse(saved);
+      return Array.isArray(parsed) ? parsed.filter(isExamTest) : [];
+    } catch (error) {
+      console.error("Could not read locally saved TOEIC tests:", error);
+      return [];
+    }
+  }
+
+  function getExamTests() {
+    const testsById = new Map();
+    bundledExamTests.concat(localExamTests).forEach(function (test) {
+      if (isExamTest(test)) testsById.set(test.id, test);
+    });
+    return Array.from(testsById.values());
+  }
+
+  function getExamPartItems(test, partNumber) {
+    if (!test || !test.parts) return [];
+    const items = test.parts[String(partNumber)] || test.parts["part" + partNumber];
+    return Array.isArray(items) ? items : [];
+  }
+
+  function getVisibleExamParts() {
+    if (state.activeExamPart === "listening") return EXAM_PARTS.filter(function (part) { return part.id <= 4; });
+    if (state.activeExamPart === "reading") return EXAM_PARTS.filter(function (part) { return part.id >= 5; });
+    if (state.activeExamPart === "all") return EXAM_PARTS;
+    return EXAM_PARTS.filter(function (part) { return String(part.id) === state.activeExamPart; });
+  }
+
+  function getCorrectExamOption(answer) {
+    if (Number.isInteger(answer)) return answer >= 0 && answer < 4 ? answer : -1;
+    if (typeof answer === "string") {
+      const index = "ABCD".indexOf(answer.trim().toUpperCase());
+      return index >= 0 ? index : -1;
+    }
+    return -1;
+  }
+
+  function getExamQuestionKey(test, partNumber, item, itemIndex, question, questionIndex) {
+    return [test.id, partNumber, item.id || itemIndex, question.id || questionIndex].join("::");
+  }
+
+  function getExamRecords(test, parts) {
+    return parts.reduce(function (records, part) {
+      getExamPartItems(test, part.id).forEach(function (item, itemIndex) {
+        (Array.isArray(item.questions) ? item.questions : []).forEach(function (question, questionIndex) {
+          records.push({
+            part: part.id,
+            item: item,
+            itemIndex: itemIndex,
+            question: question,
+            questionIndex: questionIndex,
+            key: getExamQuestionKey(test, part.id, item, itemIndex, question, questionIndex)
+          });
+        });
+      });
+      return records;
+    }, []);
+  }
+
+  function getSafeMediaUrl(value, type) {
+    if (typeof value !== "string") return "";
+    const url = value.trim();
+    const allowed = type === "image"
+      ? /^(?:https?:\/\/|\.?\/?assets\/|data:image\/|blob:)/i
+      : /^(?:https?:\/\/|\.?\/?assets\/|data:audio\/|blob:)/i;
+    return allowed.test(url) ? url : "";
+  }
+
+  function getExamImage(item, alt) {
+    const source = getSafeMediaUrl(item.imageDataUrl || item.image, "image");
+    if (!source) return '<div class="exam-media-placeholder">Chưa có hình ảnh cho câu này.</div>';
+    return '<figure class="exam-figure"><img src="' + escapeHtml(source) + '" alt="'
+      + escapeHtml(item.imageAlt || alt || "Hình minh họa đề thi") + '"></figure>';
+  }
+
+  function renderExamAudio(item, id) {
+    const source = getSafeMediaUrl(item.audioDataUrl || item.audio, "audio");
+    if (!source) return '<p class="exam-media-placeholder">Đề này chưa có tệp audio.</p>';
+    return '<div class="exam-audio-player"><audio id="' + escapeHtml(id) + '" controls preload="metadata" src="'
+      + escapeHtml(source) + '">Trình duyệt không hỗ trợ phát audio.</audio><div class="exam-audio-actions">'
+      + '<button class="small-button" type="button" data-exam-action="rewind-audio" data-audio-target="'
+      + escapeHtml(id) + '" aria-label="Tua audio về trước 5 giây">↶ 5 giây</button>'
+      + '<label class="audio-speed-control">Tốc độ <select data-exam-audio-speed data-audio-target="'
+      + escapeHtml(id) + '" aria-label="Tốc độ phát audio"><option value="0.8">0.8×</option>'
+      + '<option value="1" selected>1.0×</option><option value="1.2">1.2×</option></select></label></div></div>';
+  }
+
+  function getExamScopeKey(test) {
+    return test.id + "::" + state.activeExamPart;
+  }
+
+  function renderExamQuestion(test, partNumber, item, itemIndex, question, questionIndex, submitted) {
+    const key = getExamQuestionKey(test, partNumber, item, itemIndex, question, questionIndex);
+    const selected = state.examAnswers[key];
+    const hasAnswer = Number.isInteger(selected);
+    const correctAnswer = getCorrectExamOption(question.answer);
+    const options = (Array.isArray(question.options) ? question.options : []).slice(0, 4).map(function (option, optionIndex) {
+      let className = "exam-option";
+      if (hasAnswer && selected === optionIndex) className += " is-selected";
+      if (submitted && optionIndex === correctAnswer) className += " is-correct";
+      else if (submitted && hasAnswer && selected === optionIndex) className += " is-wrong";
+      return '<button class="' + className + '" type="button" data-exam-action="answer" data-exam-key="'
+        + escapeHtml(key) + '" data-option="' + optionIndex + '"' + (submitted ? " disabled" : "")
+        + ' aria-pressed="' + (hasAnswer && selected === optionIndex) + '"><span class="option-letter">'
+        + "ABCD"[optionIndex] + "</span><span>" + escapeHtml(option) + "</span></button>";
+    }).join("");
+    let feedback = "";
+    if (submitted) {
+      const correct = hasAnswer && selected === correctAnswer;
+      const answerLabel = correctAnswer >= 0 ? "ABCD"[correctAnswer] + " · " + question.options[correctAnswer] : "Chưa có đáp án hợp lệ";
+      feedback = '<div class="exam-feedback' + (correct ? " is-correct" : " is-wrong") + '" role="status"><strong>'
+        + (correct ? "✓ Chính xác" : (hasAnswer ? "✕ Chưa chính xác" : "Chưa trả lời"))
+        + '</strong><p><b>Đáp án đúng:</b> ' + escapeHtml(answerLabel) + '</p><p>'
+        + escapeHtml(question.explanation || "Chưa có lời giải thích cho câu hỏi này.") + "</p></div>";
+    }
+    return '<article class="exam-question"><div class="exam-question-label"><span>Part ' + partNumber
+      + " · Câu " + (questionIndex + 1) + '</span></div><p class="exam-question-prompt">'
+      + escapeHtml(question.prompt || "") + '</p><div class="exam-options">' + options + "</div>" + feedback + "</article>";
+  }
+
+  function renderExamStimulus(test, part, item, itemIndex, submitted) {
+    const title = item.title || ("Bài " + (itemIndex + 1));
+    const audioId = "exam-audio-" + [test.id, part.id, item.id || itemIndex].join("-").replace(/[^a-z0-9_-]/gi, "-");
+    const questions = (Array.isArray(item.questions) ? item.questions : []).map(function (question, questionIndex) {
+      return renderExamQuestion(test, part.id, item, itemIndex, question, questionIndex, submitted);
+    }).join("");
+    const audio = part.id <= 4 ? renderExamAudio(item, audioId) : "";
+
+    if (part.id === 6 || part.id === 7) {
+      const reading = item.passage
+        ? '<div class="exam-passage-text">' + escapeHtml(item.passage) + "</div>" : "";
+      const image = item.image || item.imageDataUrl
+        ? getExamImage(item, title) : "";
+      return '<article class="exam-stimulus exam-stimulus-reading"><h3>' + escapeHtml(title)
+        + '</h3><div class="exam-reading-layout"><div class="exam-passage-column">'
+        + (reading || image ? reading + image : '<div class="exam-media-placeholder">Chưa có nội dung bài đọc.</div>')
+        + '</div><div class="exam-question-column">' + questions + "</div></div></article>";
+    }
+
+    const image = part.id === 1 ? getExamImage(item, title) : "";
+    return '<article class="exam-stimulus"><h3>' + escapeHtml(title) + '</h3>'
+      + (image ? '<div class="exam-stimulus-media">' + image + "</div>" : "")
+      + (audio ? '<div class="exam-stimulus-audio">' + audio + "</div>" : "")
+      + '<div class="exam-question-list">' + questions + "</div></article>";
+  }
+
+  function renderExamResults(test, parts, records, submitted) {
+    if (!submitted) return "";
+    const scores = parts.map(function (part) {
+      const partRecords = records.filter(function (record) { return record.part === part.id; });
+      const correct = partRecords.filter(function (record) {
+        return state.examAnswers[record.key] === getCorrectExamOption(record.question.answer);
+      }).length;
+      return { part: part, correct: correct, total: partRecords.length };
+    }).filter(function (score) { return score.total > 0; });
+    const correct = scores.reduce(function (total, score) { return total + score.correct; }, 0);
+    const total = scores.reduce(function (sum, score) { return sum + score.total; }, 0);
+    return '<section class="exam-results"><div class="exam-results-heading"><div><h2>Kết quả · '
+      + correct + "/" + total + " câu đúng</h2><p>" + escapeHtml(test.title) + "</p></div></div><div class=\"exam-score-list\">"
+      + scores.map(function (score) {
+        return '<span class="exam-score-chip">Part ' + score.part.id + " · " + score.correct + "/" + score.total + "</span>";
+      }).join("") + "</div></section>";
+  }
+
+  function renderExamPartFilters() {
+    const filters = [
+      { id: "all", label: "Toàn đề" },
+      { id: "listening", label: "Listening · 1–4" },
+      { id: "reading", label: "Reading · 5–7" }
+    ].concat(EXAM_PARTS.map(function (part) {
+      return { id: String(part.id), label: "Part " + part.id };
+    }));
+    document.getElementById("exam-part-filters").innerHTML = filters.map(function (filter) {
+      const selected = state.activeExamPart === filter.id;
+      return '<button class="exam-filter' + (selected ? " is-selected" : "") + '" type="button" data-exam-filter="'
+        + filter.id + '" aria-pressed="' + selected + '">' + filter.label + "</button>";
+    }).join("");
+  }
+
+  function renderExam() {
+    const select = document.getElementById("exam-test-select");
+    if (!select) return;
+    const tests = getExamTests();
+    if (!tests.some(function (test) { return test.id === state.activeExamId; })) {
+      state.activeExamId = tests.length ? tests[0].id : "";
+    }
+    select.innerHTML = tests.map(function (test) {
+      return '<option value="' + escapeHtml(test.id) + '">' + escapeHtml(test.title) + "</option>";
+    }).join("");
+    select.disabled = tests.length === 0;
+    select.value = state.activeExamId;
+    renderExamPartFilters();
+
+    const test = tests.find(function (item) { return item.id === state.activeExamId; });
+    const content = document.getElementById("exam-content");
+    const status = document.getElementById("exam-load-status");
+    if (!test) {
+      content.innerHTML = '<div class="exam-empty"><h2>' + (examTestsLoaded ? "Chưa có đề thi" : "Đang tải đề thi…")
+        + "</h2><p>" + (examTestsLoaded ? "Thêm đề mẫu hoặc tạo đề riêng trong tab “Thêm đề mới”." : "Đang tải dữ liệu đề mẫu.")
+        + "</p></div>";
+      document.getElementById("exam-results").innerHTML = "";
+      if (examTestsLoaded && !status.textContent) status.textContent = "Không tìm thấy bộ đề hợp lệ.";
+      return;
+    }
+
+    const parts = getVisibleExamParts();
+    const records = getExamRecords(test, parts);
+    const submitted = !!state.examSubmitted[getExamScopeKey(test)];
+    document.getElementById("exam-results").innerHTML = renderExamResults(test, parts, records, submitted);
+    content.innerHTML = parts.map(function (part) {
+      const items = getExamPartItems(test, part.id);
+      if (!items.length) return "";
+      return '<section class="exam-part-section" aria-labelledby="exam-part-title-' + part.id + '"><div class="exam-part-heading">'
+        + '<span class="exam-section-tag">' + part.section + "</span><h2 id=\"exam-part-title-" + part.id + "\">Part "
+        + part.id + " · " + escapeHtml(part.title) + '</h2><span class="exam-item-count">'
+        + items.length + (items.length === 1 ? " nhóm câu" : " nhóm câu") + "</span></div>"
+        + items.map(function (item, itemIndex) {
+          return renderExamStimulus(test, part, item, itemIndex, submitted);
+        }).join("") + "</section>";
+    }).join("") + (records.length
+      ? '<div class="exam-submit-actions"><button class="primary-button" type="button" data-exam-action="submit"'
+        + (submitted ? " disabled" : "") + ">" + (submitted ? "Đã chấm điểm" : "Nộp bài · Chấm điểm") + "</button>"
+        + '<button class="quiet-button" type="button" data-exam-action="reset">Làm lại phần đang xem</button></div>'
+      : '<div class="exam-empty"><h2>Chưa có câu hỏi trong phần này</h2><p>Thêm câu hỏi vào đề hoặc chọn một Part khác.</p></div>');
+    if (status.dataset.error !== "true") {
+      status.textContent = tests.length + " bộ đề · " + records.length + " câu trong bộ lọc hiện tại.";
+    }
+  }
+
+  function loadBundledExamTests() {
+    if (typeof window.fetch !== "function") {
+      examTestsLoaded = true;
+      document.getElementById("exam-load-status").textContent = "Cần mở ứng dụng qua máy chủ web để tải docs/data/custom-tests.json.";
+      renderExam();
+      return;
+    }
+    window.fetch(CUSTOM_TESTS_URL).then(function (response) {
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      return response.json();
+    }).then(function (payload) {
+      const tests = Array.isArray(payload) ? payload : payload && payload.tests;
+      if (!Array.isArray(tests) || !tests.every(isExamTest)) throw new Error("Dữ liệu đề thi không đúng định dạng.");
+      bundledExamTests = tests;
+      examTestsLoaded = true;
+      const status = document.getElementById("exam-load-status");
+      status.dataset.error = "false";
+      renderExam();
+    }).catch(function (error) {
+      examTestsLoaded = true;
+      const status = document.getElementById("exam-load-status");
+      status.dataset.error = "true";
+      status.textContent = "Không tải được docs/data/custom-tests.json (" + error.message + "). Các đề nháp trên máy vẫn có thể dùng.";
+      console.error("Could not load custom TOEIC tests:", error);
+      renderExam();
+    });
+  }
+
+  function creatorPartNumber() {
+    return Number(document.getElementById("creator-part").value);
+  }
+
+  function renderCreatorQuestions() {
+    const container = document.getElementById("creator-question-list");
+    if (!container) return;
+    container.innerHTML = Array.from({ length: creatorQuestionCount }, function (_, index) {
+      return '<fieldset class="creator-question-card"><legend>Câu hỏi ' + (index + 1)
+        + (creatorQuestionCount > 1 ? ' <button class="creator-remove-question" type="button" data-exam-action="remove-question" data-question-index="'
+        + index + '" aria-label="Xóa câu hỏi ' + (index + 1) + '">×</button>' : "")
+        + '</legend><label class="field-label" for="creator-prompt-' + index + '">Nội dung câu hỏi'
+        + '<textarea id="creator-prompt-' + index + '" class="text-field" rows="2" data-creator-prompt required></textarea></label>'
+        + '<div class="creator-answer-grid">' + ["A", "B", "C", "D"].map(function (letter, optionIndex) {
+          return '<label class="field-label" for="creator-option-' + index + "-" + optionIndex + '">Đáp án ' + letter
+            + '<input id="creator-option-' + index + "-" + optionIndex + '" class="text-field" data-creator-option maxlength="300" required></label>';
+        }).join("") + '</div><div class="creator-form-grid"><label class="field-label" for="creator-correct-'
+        + index + '">Đáp án đúng<select id="creator-correct-' + index
+        + '" class="text-field" data-creator-correct><option value="0">A</option><option value="1">B</option>'
+        + '<option value="2">C</option><option value="3">D</option></select></label><label class="field-label" for="creator-explanation-'
+        + index + '">Giải thích<textarea id="creator-explanation-' + index
+        + '" class="text-field" rows="2" data-creator-explanation required></textarea></label></div></fieldset>';
+    }).join("");
+    updateCreatorPartUI();
+  }
+
+  function updateCreatorPartUI() {
+    const part = creatorPartNumber();
+    const imageField = document.getElementById("creator-image-field");
+    const audioField = document.getElementById("creator-audio-field");
+    const passageField = document.getElementById("creator-passage-field");
+    const addQuestion = document.getElementById("creator-add-question");
+    const help = document.getElementById("creator-question-help");
+    imageField.hidden = part !== 1 && part !== 7;
+    audioField.hidden = part < 1 || part > 4;
+    passageField.hidden = part !== 6 && part !== 7;
+    const singleQuestionPart = part === 1 || part === 2 || part === 5;
+    addQuestion.hidden = singleQuestionPart || ((part === 3 || part === 4) && creatorQuestionCount >= 3);
+    if (part === 3 || part === 4) {
+      help.textContent = "Part 3 và 4 gồm đúng 3 câu hỏi cho mỗi hội thoại hoặc bài nói.";
+    } else if (part === 6 || part === 7) {
+      help.textContent = "Thêm một hoặc nhiều câu hỏi cùng đọc chung đoạn văn hoặc hình ảnh.";
+    } else {
+      help.textContent = "Mỗi nhóm câu của Part này gồm một câu hỏi, 4 lựa chọn, đáp án và giải thích.";
+    }
+  }
+
+  function getCreatorFilePath(file, type) {
+    if (!file) return "";
+    const safeName = file.name.split(/[\\/]/).pop().replace(/[^\w.-]+/g, "_").replace(/^\.+/, "");
+    return "./assets/" + (type === "image" ? "images/" : "audio/") + safeName;
+  }
+
+  function updateCreatorPreview(type) {
+    const input = document.getElementById(type === "image" ? "creator-image" : "creator-audio");
+    const output = document.getElementById(type === "image" ? "creator-image-path" : "creator-audio-path");
+    const preview = document.getElementById(type === "image" ? "creator-image-preview" : "creator-audio-preview");
+    const file = input.files && input.files[0];
+    if (creatorObjectUrls[type]) {
+      URL.revokeObjectURL(creatorObjectUrls[type]);
+      creatorObjectUrls[type] = "";
+    }
+    preview.replaceChildren();
+    if (!file) {
+      output.textContent = type === "image" ? "Chưa chọn hình ảnh" : "Chưa chọn audio";
+      preview.textContent = type === "image" ? "Bản xem trước hình sẽ hiển thị tại đây." : "Bản xem trước audio sẽ hiển thị tại đây.";
+      return;
+    }
+    creatorObjectUrls[type] = URL.createObjectURL(file);
+    output.textContent = getCreatorFilePath(file, type);
+    if (type === "image") {
+      const image = document.createElement("img");
+      image.src = creatorObjectUrls[type];
+      image.alt = "Xem trước " + file.name;
+      preview.appendChild(image);
+    } else {
+      const audio = document.createElement("audio");
+      audio.controls = true;
+      audio.preload = "metadata";
+      audio.src = creatorObjectUrls[type];
+      preview.appendChild(audio);
+    }
+  }
+
+  function readFileAsDataUrl(file) {
+    if (!file) return Promise.resolve("");
+    return new Promise(function (resolve, reject) {
+      const reader = new FileReader();
+      reader.onload = function () { resolve(typeof reader.result === "string" ? reader.result : ""); };
+      reader.onerror = function () { reject(new Error("Không đọc được tệp " + file.name + ".")); };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function readCreatorQuestions() {
+    return Array.from(document.querySelectorAll("[data-creator-prompt]")).map(function (prompt, index) {
+      const options = Array.from(document.querySelectorAll("#creator-question-list fieldset:nth-of-type("
+        + (index + 1) + ") [data-creator-option]")).map(function (input) { return input.value.trim(); });
+      const explanation = document.querySelectorAll("[data-creator-explanation]")[index].value.trim();
+      const answer = Number(document.querySelectorAll("[data-creator-correct]")[index].value);
+      return {
+        id: "q-" + (index + 1),
+        prompt: prompt.value.trim(),
+        options: options,
+        answer: answer,
+        explanation: explanation
+      };
+    });
+  }
+
+  function validateCreatorInput() {
+    const title = document.getElementById("creator-test-name").value.trim();
+    const part = creatorPartNumber();
+    const imageFile = document.getElementById("creator-image").files[0] || null;
+    const audioFile = document.getElementById("creator-audio").files[0] || null;
+    const passage = document.getElementById("creator-passage").value.trim();
+    const questions = readCreatorQuestions();
+    if (!title) throw new Error("Nhập tên đề thi trước khi lưu.");
+    if ([1, 2, 3, 4].includes(part) && !audioFile) throw new Error("Chọn file audio cho Part " + part + ".");
+    if (part === 1 && !imageFile) throw new Error("Chọn hình ảnh cho Part 1.");
+    if (part === 6 && !passage) throw new Error("Nhập nội dung đoạn văn cho Part 6.");
+    if (part === 7 && !passage && !imageFile) throw new Error("Part 7 cần nội dung đoạn văn hoặc hình ảnh.");
+    if (!questions.length || questions.some(function (question) {
+      return !question.prompt || question.options.length !== 4 || question.options.some(function (option) { return !option; })
+        || !question.explanation || question.answer < 0 || question.answer > 3;
+    })) throw new Error("Hoàn thiện câu hỏi, đủ 4 đáp án và giải thích cho từng câu.");
+    if ((part === 1 || part === 2 || part === 5) && questions.length !== 1) {
+      throw new Error("Part " + part + " cần đúng một câu trong mỗi nhóm.");
+    }
+    if ((part === 3 || part === 4) && questions.length !== 3) {
+      throw new Error("Part " + part + " cần đúng 3 câu cho mỗi đoạn audio.");
+    }
+    return { title: title, part: part, imageFile: imageFile, audioFile: audioFile, passage: passage, questions: questions };
+  }
+
+  async function createStimulusFromCreator() {
+    const input = validateCreatorInput();
+    const imageDataUrl = await readFileAsDataUrl(input.imageFile);
+    const audioDataUrl = await readFileAsDataUrl(input.audioFile);
+    const imagePath = getCreatorFilePath(input.imageFile, "image");
+    const audioPath = getCreatorFilePath(input.audioFile, "audio");
+    return {
+      title: "Nhóm câu " + (getExamPartItems(findLocalTest(input.title), input.part).length + 1),
+      id: "item-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7),
+      passage: input.passage,
+      image: imagePath,
+      imageDataUrl: imageDataUrl,
+      imageAlt: input.imageFile ? input.imageFile.name : "",
+      audio: audioPath,
+      audioDataUrl: audioDataUrl,
+      questions: input.questions
+    };
+  }
+
+  function findLocalTest(title) {
+    const normalized = title.trim().toLocaleLowerCase();
+    return localExamTests.find(function (test) { return test.title.toLocaleLowerCase() === normalized; }) || null;
+  }
+
+  function getTestIdFromTitle(title) {
+    const slug = title.toLocaleLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48);
+    return "custom-" + (slug || "test");
+  }
+
+  function addStimulusToTests(tests, title, part, stimulus) {
+    const normalized = title.trim().toLocaleLowerCase();
+    let test = tests.find(function (item) { return item.title.toLocaleLowerCase() === normalized; });
+    if (!test) {
+      test = { id: getTestIdFromTitle(title), title: title.trim(), parts: {} };
+      for (let partNumber = 1; partNumber <= 7; partNumber++) test.parts[String(partNumber)] = [];
+      tests.push(test);
+    }
+    if (!Array.isArray(test.parts[String(part)])) test.parts[String(part)] = [];
+    test.parts[String(part)].push(stimulus);
+    return test;
+  }
+
+  function setCreatorStatus(message, type) {
+    const status = document.getElementById("creator-status");
+    status.textContent = message;
+    status.classList.toggle("is-error", type === "error");
+    status.classList.toggle("is-success", type === "success");
+  }
+
+  function resetCreatorStimulus() {
+    document.getElementById("creator-passage").value = "";
+    document.getElementById("creator-image").value = "";
+    document.getElementById("creator-audio").value = "";
+    updateCreatorPreview("image");
+    updateCreatorPreview("audio");
+    creatorQuestionCount = creatorPartNumber() === 3 || creatorPartNumber() === 4 ? 3 : 1;
+    renderCreatorQuestions();
+  }
+
+  async function saveCreatorDraft() {
+    try {
+      const title = document.getElementById("creator-test-name").value.trim();
+      const part = creatorPartNumber();
+      const stimulus = await createStimulusFromCreator();
+      const nextTests = JSON.parse(JSON.stringify(localExamTests));
+      const test = addStimulusToTests(nextTests, title, part, stimulus);
+      try {
+        window.localStorage.setItem(CUSTOM_TESTS_KEY, JSON.stringify(nextTests));
+      } catch (error) {
+        throw new Error("Không lưu được nháp vào localStorage (có thể đã hết dung lượng). Hãy giảm dung lượng audio/hình hoặc tải JSON để lưu riêng.");
+      }
+      localExamTests = nextTests;
+      state.activeExamId = test.id;
+      renderExam();
+      setCreatorStatus("Đã lưu nhóm câu vào máy và có thể làm ngay trong tab Luyện đề.", "success");
+      resetCreatorStimulus();
+    } catch (error) {
+      setCreatorStatus(error.message, "error");
+      toast(error.message, "warn");
+    }
+  }
+
+  function stripLocalMediaData(test) {
+    const exported = JSON.parse(JSON.stringify(test));
+    Object.keys(exported.parts || {}).forEach(function (partNumber) {
+      exported.parts[partNumber].forEach(function (item) {
+        delete item.imageDataUrl;
+        delete item.audioDataUrl;
+      });
+    });
+    return exported;
+  }
+
+  function hasCreatorContent() {
+    return !!(document.getElementById("creator-image").files.length
+      || document.getElementById("creator-audio").files.length
+      || document.getElementById("creator-passage").value.trim()
+      || Array.from(document.querySelectorAll("[data-creator-prompt]")).some(function (input) { return input.value.trim(); }));
+  }
+
+  async function downloadCustomTests() {
+    try {
+      const exportTests = JSON.parse(JSON.stringify(localExamTests));
+      if (hasCreatorContent()) {
+        const title = document.getElementById("creator-test-name").value.trim();
+        const part = creatorPartNumber();
+        const stimulus = await createStimulusFromCreator();
+        addStimulusToTests(exportTests, title, part, stimulus);
+      }
+      if (!exportTests.length) throw new Error("Chưa có đề nháp để xuất. Hãy lưu hoặc nhập ít nhất một nhóm câu.");
+      const payload = {
+        version: 1,
+        tests: exportTests.map(stripLocalMediaData)
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "custom-tests.json";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      setCreatorStatus("Đã tải custom-tests.json. Hãy đặt file vào docs/data/ và tải audio/hình lên đúng đường dẫn assets.", "success");
+    } catch (error) {
+      setCreatorStatus(error.message, "error");
+      toast(error.message, "warn");
+    }
   }
 
   function renderGrammar() {
@@ -641,6 +1194,7 @@
     renderSafely("vocabulary", renderVocab, ["vocab-list"]);
     renderPracticeSafely();
     renderAnalyticsSafely();
+    renderExam();
   }
 
   function selectAnswer(questionId, option, reviewMode) {
@@ -1047,6 +1601,72 @@
         badge.textContent = input.value.trim() ? "✓ Đã lưu" : "";
       });
     });
+
+    document.getElementById("exam-test-select").addEventListener("change", function (event) {
+      state.activeExamId = event.target.value;
+      renderExam();
+    });
+    document.getElementById("exam-part-filters").addEventListener("click", function (event) {
+      const filter = event.target.closest("[data-exam-filter]");
+      if (!filter) return;
+      state.activeExamPart = filter.dataset.examFilter;
+      renderExam();
+    });
+    document.getElementById("creator-part").addEventListener("change", function () {
+      const part = creatorPartNumber();
+      creatorQuestionCount = part === 3 || part === 4 ? 3 : 1;
+      renderCreatorQuestions();
+    });
+    document.getElementById("creator-image").addEventListener("change", function () { updateCreatorPreview("image"); });
+    document.getElementById("creator-audio").addEventListener("change", function () { updateCreatorPreview("audio"); });
+    document.addEventListener("change", function (event) {
+      const speed = event.target.closest("[data-exam-audio-speed]");
+      if (!speed) return;
+      const audio = document.getElementById(speed.dataset.audioTarget);
+      if (audio) audio.playbackRate = Number(speed.value);
+    });
+    document.addEventListener("click", function (event) {
+      const button = event.target.closest("[data-exam-action]");
+      if (!button) return;
+      const action = button.dataset.examAction;
+
+      if (action === "answer") {
+        const test = getExamTests().find(function (item) { return item.id === state.activeExamId; });
+        if (!test || state.examSubmitted[getExamScopeKey(test)]) return;
+        state.examAnswers[button.dataset.examKey] = Number(button.dataset.option);
+        renderExam();
+      }
+      if (action === "submit") {
+        const test = getExamTests().find(function (item) { return item.id === state.activeExamId; });
+        if (!test) return;
+        state.examSubmitted[getExamScopeKey(test)] = true;
+        renderExam();
+      }
+      if (action === "reset") {
+        const test = getExamTests().find(function (item) { return item.id === state.activeExamId; });
+        if (!test) return;
+        getExamRecords(test, getVisibleExamParts()).forEach(function (record) { delete state.examAnswers[record.key]; });
+        delete state.examSubmitted[getExamScopeKey(test)];
+        renderExam();
+      }
+      if (action === "rewind-audio") {
+        const audio = document.getElementById(button.dataset.audioTarget);
+        if (audio) audio.currentTime = Math.max(0, audio.currentTime - 5);
+      }
+      if (action === "add-question") {
+        const part = creatorPartNumber();
+        if ((part === 1 || part === 2 || part === 5) || ((part === 3 || part === 4) && creatorQuestionCount >= 3)) return;
+        creatorQuestionCount += 1;
+        renderCreatorQuestions();
+      }
+      if (action === "remove-question") {
+        if (creatorQuestionCount <= 1) return;
+        creatorQuestionCount -= 1;
+        renderCreatorQuestions();
+      }
+      if (action === "save-draft") saveCreatorDraft();
+      if (action === "download-json") downloadCustomTests();
+    });
   }
 
   function init() {
@@ -1058,9 +1678,13 @@
     }
     loadProfiles();
     loadProgress();
+    localExamTests = loadLocalExamTests();
+    creatorQuestionCount = 1;
     bindEvents();
+    renderCreatorQuestions();
     renderAll();
     renderTimer();
+    loadBundledExamTests();
     if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
   }
 

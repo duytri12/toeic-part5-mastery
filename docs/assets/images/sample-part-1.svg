@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 440" role="img" aria-labelledby="title desc">
+  <title id="title">Office worker organizing folders</title>
+  <desc id="desc">A woman places folders on a shelf in an office.</desc>
+  <rect width="720" height="440" fill="#eef4f7"/>
+  <rect x="36" y="34" width="648" height="372" rx="14" fill="#fff" stroke="#cfdae2" stroke-width="3"/>
+  <rect x="74" y="74" width="210" height="150" rx="8" fill="#d9eaf4"/>
+  <path d="M92 204h174M106 92v111M160 92v111M214 92v111" stroke="#9ab9ca" stroke-width="8"/>
+  <rect x="430" y="90" width="190" height="247" rx="8" fill="#d6e0e8"/>
+  <path d="M414 153h222M414 230h222M414 306h222" stroke="#8ca3b3" stroke-width="12"/>
+  <rect x="438" y="111" width="38" height="40" rx="4" fill="#eaa45b"/>
+  <rect x="481" y="104" width="42" height="47" rx="4" fill="#5c8ca7"/>
+  <rect x="529" y="115" width="36" height="36" rx="4" fill="#d77760"/>
+  <rect x="570" y="108" width="42" height="43" rx="4" fill="#8aa77b"/>
+  <rect x="443" y="172" width="42" height="54" rx="4" fill="#7397b0"/>
+  <rect x="491" y="180" width="38" height="46" rx="4" fill="#e4b85e"/>
+  <rect x="535" y="168" width="41" height="58" rx="4" fill="#cb7666"/>
+  <circle cx="342" cy="151" r="37" fill="#d89e78"/>
+  <path d="M308 146c3-46 67-51 76-5l-8 20h-61z" fill="#34485b"/>
+  <path d="M299 198q43-25 86 0l32 119H272z" fill="#376b88"/>
+  <path d="M293 215l-43 60 17 13 54-49M386 217l48 39-12 17-64-30" fill="none" stroke="#d89e78" stroke-width="19" stroke-linecap="round"/>
+  <rect x="414" y="233" width="45" height="58" rx="5" transform="rotate(-8 414 233)" fill="#eaa45b"/>
+  <rect x="278" y="314" width="124" height="12" rx="6" fill="#293d4d"/>
+  <path d="M240 327h222v15H240z" fill="#8c6b50"/>
+  <text x="78" y="370" fill="#31506e" font-family="Arial, sans-serif" font-size="18">OFFICE RECORDS</text>
+</svg>

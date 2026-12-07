@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#153a62">
-  <meta name="description" content="Luyện TOEIC Part 5 với sổ tay ngữ pháp, từ vựng IPA, câu hỏi thực hành và hồ sơ học tập riêng.">
-  <title>TOEIC Part 5 Mastery — Study4</title>
+  <meta name="description" content="Luyện TOEIC Part 1–7 với lộ trình học, bộ đề nghe-đọc, từ vựng IPA và công cụ tự tạo đề.">
+  <title>TOEIC Mastery — Study4</title>
   <script src="https://cdn.tailwindcss.com" async></script>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -49,6 +49,8 @@
       <button class="tab-button" id="tab-button-vocab" type="button" role="tab" aria-selected="false" aria-controls="panel-vocab" data-tab="vocab">2. Kho từ vựng <span class="tab-detail">(IPA)</span></button>
       <button class="tab-button" id="tab-button-practice" type="button" role="tab" aria-selected="false" aria-controls="panel-practice" data-tab="practice">3. Luyện Part 5</button>
       <button class="tab-button" id="tab-button-analytics" type="button" role="tab" aria-selected="false" aria-controls="panel-analytics" data-tab="analytics">4. Thống kê &amp; lỗi sai <span class="tab-count" id="mistake-count">0</span></button>
+      <button class="tab-button" id="tab-button-exam" type="button" role="tab" aria-selected="false" aria-controls="panel-exam" data-tab="exam">5. Luyện đề Part 1–7</button>
+      <button class="tab-button" id="tab-button-creator" type="button" role="tab" aria-selected="false" aria-controls="panel-creator" data-tab="creator">6. Thêm đề mới</button>
     </div>
   </nav>
 
@@ -181,6 +183,89 @@
           <div id="mistake-list" class="mistake-list"></div>
         </section>
       </div>
+    </section>
+
+    <section class="tab-panel" id="panel-exam" role="tabpanel" aria-labelledby="tab-button-exam" hidden>
+      <div class="section-heading exam-heading">
+        <div>
+          <p class="eyebrow">Mô phỏng đề thi · Listening &amp; Reading</p>
+          <h1>Luyện đề TOEIC Part 1–7</h1>
+          <p class="section-intro">Làm từng phần hoặc toàn đề. Audio, tranh và bài đọc được nhóm theo đúng cấu trúc đề.</p>
+        </div>
+      </div>
+      <div class="exam-toolbar">
+        <label class="field-label" for="exam-test-select">Chọn đề thi
+          <select id="exam-test-select" class="text-field"></select>
+        </label>
+        <div id="exam-part-filters" class="exam-part-filters" role="group" aria-label="Lọc phần thi"></div>
+      </div>
+      <p id="exam-load-status" class="exam-status" role="status" aria-live="polite"></p>
+      <div id="exam-results" aria-live="polite"></div>
+      <div id="exam-content" class="exam-content" aria-live="polite"></div>
+    </section>
+
+    <section class="tab-panel" id="panel-creator" role="tabpanel" aria-labelledby="tab-button-creator" hidden>
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Tạo bộ đề cá nhân</p>
+          <h1>Thêm đề thi mới</h1>
+          <p class="section-intro">Lưu nháp để học ngay trên thiết bị này hoặc tải JSON để đưa lên GitHub Pages.</p>
+        </div>
+      </div>
+      <form id="test-creator-form" class="creator-form" novalidate>
+        <div class="creator-form-grid">
+          <label class="field-label" for="creator-test-name">Tên đề thi
+            <input id="creator-test-name" class="text-field" maxlength="100" required placeholder="Ví dụ: ETS 2026 - Test 01">
+          </label>
+          <label class="field-label" for="creator-part">Phần thi
+            <select id="creator-part" class="text-field">
+              <option value="1">Part 1 · Mô tả tranh</option>
+              <option value="2">Part 2 · Hỏi - Đáp</option>
+              <option value="3">Part 3 · Hội thoại</option>
+              <option value="4">Part 4 · Bài nói ngắn</option>
+              <option value="5">Part 5 · Điền vào câu</option>
+              <option value="6">Part 6 · Điền đoạn văn</option>
+              <option value="7">Part 7 · Đọc hiểu</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="creator-media-fields" class="creator-media-fields">
+          <label id="creator-image-field" class="creator-upload-field" for="creator-image">
+            <span class="field-label">Hình ảnh (Part 1 hoặc 7)</span>
+            <input id="creator-image" type="file" accept="image/*">
+            <output id="creator-image-path" class="creator-file-path">Chưa chọn hình ảnh</output>
+            <span id="creator-image-preview" class="creator-media-preview">Bản xem trước hình sẽ hiển thị tại đây.</span>
+          </label>
+          <label id="creator-audio-field" class="creator-upload-field" for="creator-audio">
+            <span class="field-label">Audio (Part 1–4)</span>
+            <input id="creator-audio" type="file" accept="audio/*">
+            <output id="creator-audio-path" class="creator-file-path">Chưa chọn audio</output>
+            <span id="creator-audio-preview" class="creator-media-preview">Bản xem trước audio sẽ hiển thị tại đây.</span>
+          </label>
+        </div>
+        <p class="creator-help">Đường dẫn file được tạo tự động. Khi xuất bản JSON, hãy tải file đã chọn lên đúng thư mục `docs/assets/images/` hoặc `docs/assets/audio/`.</p>
+
+        <label id="creator-passage-field" class="field-label creator-passage-field" for="creator-passage" hidden>
+          Nội dung đoạn văn (Part 6 hoặc 7)
+          <textarea id="creator-passage" class="text-field creator-passage" rows="7" placeholder="Nhập email, thông báo hoặc đoạn văn cần đọc..."></textarea>
+        </label>
+
+        <div class="creator-questions-heading">
+          <div>
+            <h2>Câu hỏi và đáp án</h2>
+            <p id="creator-question-help" class="section-intro">Mỗi câu gồm 4 lựa chọn, đáp án đúng và lời giải thích.</p>
+          </div>
+          <button id="creator-add-question" class="quiet-button" type="button" data-exam-action="add-question">＋ Thêm câu hỏi</button>
+        </div>
+        <div id="creator-question-list" class="creator-question-list"></div>
+
+        <div class="creator-actions">
+          <button class="quiet-button" type="button" data-exam-action="save-draft">Lưu nháp học ngay trên máy</button>
+          <button class="primary-button" type="button" data-exam-action="download-json">Tải xuống file dữ liệu đề (.json)</button>
+        </div>
+        <p id="creator-status" class="creator-status" role="status" aria-live="polite"></p>
+      </form>
     </section>
   </main>
 
